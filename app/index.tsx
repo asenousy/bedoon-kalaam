@@ -1,7 +1,8 @@
-import { View, StyleSheet, TouchableOpacity, Text, I18nManager, Modal, Animated, Vibration } from 'react-native';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { View, StyleSheet, TouchableOpacity, Text, I18nManager, Modal, Animated, Vibration, Platform, AppState, NativeModules } from 'react-native';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
+import Constants from 'expo-constants';
 import moviesList from '../data/movies.json';
 import playsList from '../data/plays.json';
 import songsList from '../data/songs.json';
@@ -56,6 +57,44 @@ const TIMER_MIN_MINUTES = 1;
 const TIMER_STEP_MINUTES = 1;
 const TIME_UP_VIBRATION_PATTERN = [0, 500, 250, 500, 250, 500];
 
+type AdMobExtraConfig = {
+  androidBannerId?: string;
+  iosBannerId?: string;
+};
+
+type ExpoConfigWithAdMob = {
+  extra?: {
+    adMob?: AdMobExtraConfig;
+  };
+};
+
+type GoogleMobileAdsModule = typeof import('react-native-google-mobile-ads');
+
+const DEFAULT_ADAPTIVE_BANNER_TEST_ID =
+  Platform.select({
+    ios: 'ca-app-pub-3940256099942544/2435281174',
+    android: 'ca-app-pub-3940256099942544/9214589741',
+    default: 'ca-app-pub-3940256099942544/9214589741',
+  }) ?? 'ca-app-pub-3940256099942544/9214589741';
+
+const googleMobileAdsModule: GoogleMobileAdsModule | null = (() => {
+  if (!NativeModules?.RNGoogleMobileAdsModule) {
+    if (__DEV__) {
+      console.warn(
+        'RNGoogleMobileAdsModule is not available. This usually happens when running inside Expo Go. Ads will be disabled until a development build is used.',
+      );
+    }
+    return null;
+  }
+
+  try {
+    return require('react-native-google-mobile-ads') as GoogleMobileAdsModule;
+  } catch (error) {
+    console.warn('Failed to load react-native-google-mobile-ads. Ads will be disabled.', error);
+    return null;
+  }
+})();
+
 export default function App() {
   const [item, setItem] = useState<Item | null>(null);
   const [timeLeft, setTimeLeft] = useState<number>(0);
@@ -71,6 +110,40 @@ export default function App() {
   const flashAnim = useRef(new Animated.Value(0)).current;
   const flashAnimationRef = useRef<Animated.CompositeAnimation | null>(null);
   const timeUpPlayer = useAudioPlayer(TIME_UP_SOUND, { keepAudioSessionActive: false });
+  const adsAreSupported = Boolean(googleMobileAdsModule);
+  const mobileAds = googleMobileAdsModule?.MobileAds;
+  const BannerAdComponent = googleMobileAdsModule?.BannerAd ?? null;
+  const testBannerUnitId =
+    googleMobileAdsModule?.TestIds?.ADAPTIVE_BANNER ?? DEFAULT_ADAPTIVE_BANNER_TEST_ID;
+  const bannerRef = useRef<{ load?: () => void } | null>(null);
+  const bannerAdUnitId = useMemo(() => {
+    if (!adsAreSupported) {
+      return null;
+    }
+
+    if (__DEV__) {
+      return testBannerUnitId;
+    }
+
+    const expoConfig =
+      (Constants?.expoConfig as ExpoConfigWithAdMob | undefined) ??
+      (Constants?.manifest as ExpoConfigWithAdMob | null) ??
+      undefined;
+
+    const adMobConfig = expoConfig?.extra?.adMob;
+    const id =
+      Platform.OS === 'ios' ? adMobConfig?.iosBannerId : adMobConfig?.androidBannerId;
+
+    if (id) {
+      return id;
+    }
+
+    console.warn('AdMob banner unit ID is missing. Add it under extra.adMob in app.json.');
+    return null;
+  }, [adsAreSupported, testBannerUnitId]);
+  const shouldRenderBannerAd = Boolean(
+    adsAreSupported && typeof bannerAdUnitId === 'string' && BannerAdComponent,
+  );
 
   useEffect(() => {
     const configureAudio = async () => {
@@ -90,6 +163,25 @@ export default function App() {
 
     configureAudio();
   }, []);
+
+  useEffect(() => {
+    if (!mobileAds) {
+      return;
+    }
+
+    mobileAds()
+      .initialize()
+      .catch(error => {
+        console.warn('Failed to initialize Google Mobile Ads SDK', error);
+      });
+  }, [mobileAds]);
+
+  useAppForegroundEffect(() => {
+    // Reload banner ads when returning to foreground to avoid empty views on iOS WKWebView.
+    if (Platform.OS === 'ios' && shouldRenderBannerAd) {
+      bannerRef.current?.load?.();
+    }
+  });
 
   useEffect(() => {
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -293,6 +385,16 @@ export default function App() {
         </Text>
       </TouchableOpacity>
 
+      {shouldRenderBannerAd && BannerAdComponent && (
+        <View style={styles.adContainer}>
+          <BannerAdComponent
+            ref={bannerRef}
+            unitId={bannerAdUnitId!}
+            size="ANCHORED_ADAPTIVE_BANNER"
+          />
+        </View>
+      )}
+
       <Modal
         visible={showSettings}
         transparent={true}
@@ -424,6 +526,20 @@ export default function App() {
       </Modal>
     </View>
   );
+}
+
+function useAppForegroundEffect(callback: () => void) {
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') {
+        callback();
+      }
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, [callback]);
 }
 
 const styles = StyleSheet.create({
@@ -694,5 +810,10 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     writingDirection: 'rtl',
     lineHeight: 16,
+  },
+  adContainer: {
+    width: '100%',
+    alignItems: 'center',
+    marginTop: 24,
   },
 });

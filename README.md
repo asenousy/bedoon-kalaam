@@ -25,6 +25,16 @@ In the output, you'll find options to open the app in a
 
 You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
+## Google AdMob
+
+Google Mobile Ads are configured through [`react-native-google-mobile-ads`](https://invertase.io/oss/react-native-google-mobile-ads):
+
+1. Replace the sample IDs inside `app.json`:
+   - `plugins[].options.androidAppId` / `iosAppId` must match the AdMob App IDs from the AdMob console.
+   - `extra.adMob.androidBannerId` / `iosBannerId` should contain the **banner ad unit IDs** that the React component will load at runtime.
+2. After changing the IDs, run a dev client or a prebuild (`npx expo prebuild`) so the native manifests are regenerated, then open the project with `expo run:android`, `expo run:ios`, or an EAS build. (AdMob will not load inside Expo Go.)
+3. During development the app automatically falls back to Google’s test ad unit IDs to keep you compliant with AdMob policies. Once you provide real IDs the production build will use them automatically.
+
 ## Get a fresh project
 
 When you're ready, run:
