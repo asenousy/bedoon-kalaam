@@ -7,15 +7,22 @@
     "icon": "./assets/images/icon.png",
     "scheme": "myapp",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.asenousy.bedoonkalaam",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/icon.png",
         "backgroundColor": "#ffffff"
-      }
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -37,7 +44,9 @@
           "iosAppId": "ca-app-pub-3940256099942544~1458002511",
           "userTrackingUsageDescription": "This identifier will be used to deliver personalized ads to you."
         }
-      ]
+      ],
+      "expo-font",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true
@@ -46,7 +55,12 @@
       "adMob": {
         "androidBannerId": "ca-app-pub-3940256099942544/6300978111",
         "iosBannerId": "ca-app-pub-3940256099942544/2934735716"
+      },
+      "router": {},
+      "eas": {
+        "projectId": "666ee8f2-679c-440d-9d72-dab4e2f05909"
       }
-    }
+    },
+    "owner": "asenousy"
   }
 }

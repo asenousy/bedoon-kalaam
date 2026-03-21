@@ -69,6 +69,7 @@ type ExpoConfigWithAdMob = {
 };
 
 type GoogleMobileAdsModule = typeof import('react-native-google-mobile-ads');
+type BannerAdInstance = InstanceType<GoogleMobileAdsModule['BannerAd']>;
 
 const DEFAULT_ADAPTIVE_BANNER_TEST_ID =
   Platform.select({
@@ -115,7 +116,7 @@ export default function App() {
   const BannerAdComponent = googleMobileAdsModule?.BannerAd ?? null;
   const testBannerUnitId =
     googleMobileAdsModule?.TestIds?.ADAPTIVE_BANNER ?? DEFAULT_ADAPTIVE_BANNER_TEST_ID;
-  const bannerRef = useRef<{ load?: () => void } | null>(null);
+  const bannerRef = useRef<BannerAdInstance | null>(null);
   const bannerAdUnitId = useMemo(() => {
     if (!adsAreSupported) {
       return null;
