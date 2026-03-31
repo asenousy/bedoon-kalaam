@@ -56,6 +56,9 @@
         "androidBannerId": "ca-app-pub-3940256099942544/6300978111",
         "iosBannerId": "ca-app-pub-3940256099942544/2934735716"
       },
+      "support": {
+        "bugReportUrl": "https://github.com/asenousy/bedoon-kalaam/issues/new"
+      },
       "router": {},
       "eas": {
         "projectId": "666ee8f2-679c-440d-9d72-dab4e2f05909"

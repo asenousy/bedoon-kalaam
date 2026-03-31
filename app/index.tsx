@@ -1,4 +1,4 @@
-import { View, StyleSheet, TouchableOpacity, Text, I18nManager, Modal, Animated, Vibration, Platform, AppState, NativeModules } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Text, I18nManager, Modal, Animated, Vibration, Platform, AppState, NativeModules, Alert, Linking } from 'react-native';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
@@ -65,6 +65,9 @@ type AdMobExtraConfig = {
 type ExpoConfigWithAdMob = {
   extra?: {
     adMob?: AdMobExtraConfig;
+    support?: {
+      bugReportUrl?: string;
+    };
   };
 };
 
@@ -145,6 +148,14 @@ export default function App() {
   const shouldRenderBannerAd = Boolean(
     adsAreSupported && typeof bannerAdUnitId === 'string' && BannerAdComponent,
   );
+  const bugReportUrl = useMemo(() => {
+    const expoConfig =
+      (Constants?.expoConfig as ExpoConfigWithAdMob | undefined) ??
+      (Constants?.manifest as ExpoConfigWithAdMob | null) ??
+      undefined;
+
+    return expoConfig?.extra?.support?.bugReportUrl ?? null;
+  }, []);
 
   useEffect(() => {
     const configureAudio = async () => {
@@ -328,6 +339,28 @@ export default function App() {
       return nextMinutes;
     });
   };
+
+  const handleContactUsPress = useCallback(async () => {
+    if (!bugReportUrl) {
+      Alert.alert('لا يوجد رابط تواصل', 'أضف support.bugReportUrl إلى app.json لتفعيل زر التواصل.');
+      return;
+    }
+
+    try {
+      const canOpen = await Linking.canOpenURL(bugReportUrl);
+
+      if (!canOpen) {
+        Alert.alert('تعذر فتح الرابط', 'تأكد من صحة رابط الإبلاغ عن المشكلة في إعدادات التطبيق.');
+        return;
+      }
+
+      await Linking.openURL(bugReportUrl);
+      setShowSettings(false);
+    } catch (error) {
+      console.warn('Failed to open bug report URL', error);
+      Alert.alert('حدث خطأ', 'تعذر فتح وسيلة التواصل حالياً.');
+    }
+  }, [bugReportUrl]);
 
   const flashOpacity = flashAnim.interpolate({
     inputRange: [0, 1],
@@ -513,6 +546,14 @@ export default function App() {
               </View>
               <Text style={styles.timerHint}>سيبدأ العد التنازلي من القيمة المحددة عند اختيار عنصر جديد.</Text>
             </View>
+
+            <TouchableOpacity
+              style={styles.contactButton}
+              onPress={handleContactUsPress}
+            >
+              <Ionicons name="bug-outline" size={18} color="#4A90E2" />
+              <Text style={styles.contactButtonText}>الإبلاغ عن مشكلة</Text>
+            </TouchableOpacity>
 
             <TouchableOpacity 
               style={[styles.button, styles.closeButton]}
@@ -810,6 +851,26 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     writingDirection: 'rtl',
     lineHeight: 16,
+  },
+  contactButton: {
+    marginTop: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    backgroundColor: '#F7FAFF',
+    borderWidth: 1,
+    borderColor: '#D7E4FF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  contactButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#4A90E2',
+    textAlign: 'center',
+    writingDirection: 'rtl',
   },
   adContainer: {
     width: '100%',
