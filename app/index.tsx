@@ -341,6 +341,16 @@ export default function App() {
 
   return (
     <View style={styles.container}>
+      {shouldRenderBannerAd && BannerAdComponent && (
+        <View style={styles.adContainer}>
+          <BannerAdComponent
+            ref={bannerRef}
+            unitId={bannerAdUnitId!}
+            size="ANCHORED_ADAPTIVE_BANNER"
+          />
+        </View>
+      )}
+
       <TouchableOpacity 
         style={styles.settingsIcon}
         onPress={() => setShowSettings(true)}
@@ -386,16 +396,6 @@ export default function App() {
         </Text>
       </TouchableOpacity>
 
-      {shouldRenderBannerAd && BannerAdComponent && (
-        <View style={styles.adContainer}>
-          <BannerAdComponent
-            ref={bannerRef}
-            unitId={bannerAdUnitId!}
-            size="ANCHORED_ADAPTIVE_BANNER"
-          />
-        </View>
-      )}
-
       <Modal
         visible={showSettings}
         transparent={true}
@@ -406,89 +406,89 @@ export default function App() {
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>اختر الفئات</Text>
             
-            <TouchableOpacity 
-              style={[styles.categoryToggle, categorySettings.movies && styles.categoryToggleActive]}
-              onPress={() => toggleCategory('movies')}
-            >
-              <View style={styles.categoryToggleContent}>
-                <View style={styles.categoryToggleCheck}>
-                  {categorySettings.movies ? (
-                    <Ionicons name="checkmark-circle" size={24} color="#FF6B6B" />
-                  ) : (
-                    <Ionicons name="ellipse-outline" size={24} color="#888888" />
-                  )}
-                </View>
-                <View style={styles.categoryToggleLabelGroup}>
-                  <Text style={[styles.categoryToggleText, categorySettings.movies && styles.categoryToggleTextActive]}>
-                    أفلام
-                  </Text>
-                  <Text style={styles.categoryToggleEmoji}>{getCategoryEmoji('movies')}</Text>
-                </View>
-              </View>
-            </TouchableOpacity>
+                <TouchableOpacity 
+                  style={[styles.categoryToggle, categorySettings.movies && styles.categoryToggleActive]}
+                  onPress={() => toggleCategory('movies')}
+                >
+                  <View style={styles.categoryToggleContent}>
+                    <View style={styles.categoryToggleLabelGroup}>
+                      <Text style={[styles.categoryToggleText, categorySettings.movies && styles.categoryToggleTextActive]}>
+                        أفلام
+                      </Text>
+                      <Text style={styles.categoryToggleEmoji}>{getCategoryEmoji('movies')}</Text>
+                    </View>
+                    <View style={styles.categoryToggleCheck}>
+                      {categorySettings.movies ? (
+                        <Ionicons name="checkmark-circle" size={24} color="#FF6B6B" />
+                      ) : (
+                        <Ionicons name="ellipse-outline" size={24} color="#888888" />
+                      )}
+                    </View>
+                  </View>
+                </TouchableOpacity>
 
-            <TouchableOpacity 
-              style={[styles.categoryToggle, categorySettings.plays && styles.categoryToggleActive]}
-              onPress={() => toggleCategory('plays')}
-            >
-              <View style={styles.categoryToggleContent}>
-                <View style={styles.categoryToggleCheck}>
-                  {categorySettings.plays ? (
-                    <Ionicons name="checkmark-circle" size={24} color="#FF6B6B" />
-                  ) : (
-                    <Ionicons name="ellipse-outline" size={24} color="#888888" />
-                  )}
-                </View>
-                <View style={styles.categoryToggleLabelGroup}>
-                  <Text style={[styles.categoryToggleText, categorySettings.plays && styles.categoryToggleTextActive]}>
-                    مسرحيات
-                  </Text>
-                  <Text style={styles.categoryToggleEmoji}>{getCategoryEmoji('plays')}</Text>
-                </View>
-              </View>
-            </TouchableOpacity>
+                <TouchableOpacity 
+                  style={[styles.categoryToggle, categorySettings.plays && styles.categoryToggleActive]}
+                  onPress={() => toggleCategory('plays')}
+                >
+                  <View style={styles.categoryToggleContent}>
+                    <View style={styles.categoryToggleLabelGroup}>
+                      <Text style={[styles.categoryToggleText, categorySettings.plays && styles.categoryToggleTextActive]}>
+                        مسرحيات
+                      </Text>
+                      <Text style={styles.categoryToggleEmoji}>{getCategoryEmoji('plays')}</Text>
+                    </View>
+                    <View style={styles.categoryToggleCheck}>
+                      {categorySettings.plays ? (
+                        <Ionicons name="checkmark-circle" size={24} color="#FF6B6B" />
+                      ) : (
+                        <Ionicons name="ellipse-outline" size={24} color="#888888" />
+                      )}
+                    </View>
+                  </View>
+                </TouchableOpacity>
 
-            <TouchableOpacity 
-              style={[styles.categoryToggle, categorySettings.series && styles.categoryToggleActive]}
-              onPress={() => toggleCategory('series')}
-            >
-              <View style={styles.categoryToggleContent}>
-                <View style={styles.categoryToggleCheck}>
-                  {categorySettings.series ? (
-                    <Ionicons name="checkmark-circle" size={24} color="#FF6B6B" />
-                  ) : (
-                    <Ionicons name="ellipse-outline" size={24} color="#888888" />
-                  )}
-                </View>
-                <View style={styles.categoryToggleLabelGroup}>
-                  <Text style={[styles.categoryToggleText, categorySettings.series && styles.categoryToggleTextActive]}>
-                    مسلسلات
-                  </Text>
-                  <Text style={styles.categoryToggleEmoji}>{getCategoryEmoji('series')}</Text>
-                </View>
-              </View>
-            </TouchableOpacity>
+                <TouchableOpacity 
+                  style={[styles.categoryToggle, categorySettings.series && styles.categoryToggleActive]}
+                  onPress={() => toggleCategory('series')}
+                >
+                  <View style={styles.categoryToggleContent}>
+                    <View style={styles.categoryToggleLabelGroup}>
+                      <Text style={[styles.categoryToggleText, categorySettings.series && styles.categoryToggleTextActive]}>
+                        مسلسلات
+                      </Text>
+                      <Text style={styles.categoryToggleEmoji}>{getCategoryEmoji('series')}</Text>
+                    </View>
+                    <View style={styles.categoryToggleCheck}>
+                      {categorySettings.series ? (
+                        <Ionicons name="checkmark-circle" size={24} color="#FF6B6B" />
+                      ) : (
+                        <Ionicons name="ellipse-outline" size={24} color="#888888" />
+                      )}
+                    </View>
+                  </View>
+                </TouchableOpacity>
 
-            <TouchableOpacity 
-              style={[styles.categoryToggle, categorySettings.songs && styles.categoryToggleActive]}
-              onPress={() => toggleCategory('songs')}
-            >
-              <View style={styles.categoryToggleContent}>
-                <View style={styles.categoryToggleCheck}>
-                  {categorySettings.songs ? (
-                    <Ionicons name="checkmark-circle" size={24} color="#FF6B6B" />
-                  ) : (
-                    <Ionicons name="ellipse-outline" size={24} color="#888888" />
-                  )}
-                </View>
-                <View style={styles.categoryToggleLabelGroup}>
-                  <Text style={[styles.categoryToggleText, categorySettings.songs && styles.categoryToggleTextActive]}>
-                    أغاني
-                  </Text>
-                  <Text style={styles.categoryToggleEmoji}>{getCategoryEmoji('songs')}</Text>
-                </View>
-              </View>
-            </TouchableOpacity>
+                <TouchableOpacity 
+                  style={[styles.categoryToggle, categorySettings.songs && styles.categoryToggleActive]}
+                  onPress={() => toggleCategory('songs')}
+                >
+                  <View style={styles.categoryToggleContent}>
+                    <View style={styles.categoryToggleLabelGroup}>
+                      <Text style={[styles.categoryToggleText, categorySettings.songs && styles.categoryToggleTextActive]}>
+                        أغاني
+                      </Text>
+                      <Text style={styles.categoryToggleEmoji}>{getCategoryEmoji('songs')}</Text>
+                    </View>
+                    <View style={styles.categoryToggleCheck}>
+                      {categorySettings.songs ? (
+                        <Ionicons name="checkmark-circle" size={24} color="#FF6B6B" />
+                      ) : (
+                        <Ionicons name="ellipse-outline" size={24} color="#888888" />
+                      )}
+                    </View>
+                  </View>
+                </TouchableOpacity>
 
             <View style={styles.timerSection}>
               <Text style={styles.timerLabel}>مدة المؤقت (بالدقائق)</Text>
@@ -550,16 +550,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-start',
     paddingHorizontal: 20,
-    paddingTop: 80,
+    paddingTop: 40,
     paddingBottom: 20,
   },
   settingsIcon: {
-    position: 'absolute',
-    top: 20,
-    right: 20,
+    alignSelf: 'flex-end',
     padding: 10,
     borderRadius: 20,
     backgroundColor: '#FFFFFF',
+    marginBottom: 24,
     shadowColor: '#000000',
     shadowOffset: {
       width: 0,
@@ -737,7 +736,7 @@ const styles = StyleSheet.create({
   },
   categoryToggleCheck: {
     minWidth: 32,
-    alignItems: 'flex-start',
+    alignItems: 'flex-end',
   },
   categoryToggleLabelGroup: {
     flexDirection: 'row',
@@ -815,6 +814,6 @@ const styles = StyleSheet.create({
   adContainer: {
     width: '100%',
     alignItems: 'center',
-    marginTop: 24,
+    marginBottom: 16,
   },
 });
