@@ -66,6 +66,7 @@ type ExpoConfigWithAdMob = {
   extra?: {
     adMob?: AdMobExtraConfig;
     support?: {
+      bugReportEmail?: string;
       bugReportUrl?: string;
     };
   };
@@ -148,14 +149,28 @@ export default function App() {
   const shouldRenderBannerAd = Boolean(
     adsAreSupported && typeof bannerAdUnitId === 'string' && BannerAdComponent,
   );
-  const bugReportUrl = useMemo(() => {
+  const supportConfig = useMemo(() => {
     const expoConfig =
       (Constants?.expoConfig as ExpoConfigWithAdMob | undefined) ??
       (Constants?.manifest as ExpoConfigWithAdMob | null) ??
       undefined;
 
-    return expoConfig?.extra?.support?.bugReportUrl ?? null;
+    return expoConfig?.extra?.support;
   }, []);
+  const embeddedManifestVersion =
+    (Constants?.manifest as { version?: string } | null | undefined)?.version;
+  const appVersion =
+    Constants.expoConfig?.version ?? Constants.nativeAppVersion ?? embeddedManifestVersion ?? 'unknown';
+  const bugReportUrl = useMemo(() => {
+    const bugReportEmail = supportConfig?.bugReportEmail;
+
+    if (bugReportEmail) {
+      const subject = encodeURIComponent(`Bedoon Kalaam bug report v${appVersion}`);
+      return `mailto:${bugReportEmail}?subject=${subject}`;
+    }
+
+    return supportConfig?.bugReportUrl ?? null;
+  }, [appVersion, supportConfig]);
 
   useEffect(() => {
     const configureAudio = async () => {
@@ -342,23 +357,16 @@ export default function App() {
 
   const handleContactUsPress = useCallback(async () => {
     if (!bugReportUrl) {
-      Alert.alert('لا يوجد رابط تواصل', 'أضف support.bugReportUrl إلى app.json لتفعيل زر التواصل.');
+      Alert.alert('لا يوجد بريد للتواصل', 'أضف support.bugReportEmail إلى app.json لتفعيل زر الإبلاغ.');
       return;
     }
 
     try {
-      const canOpen = await Linking.canOpenURL(bugReportUrl);
-
-      if (!canOpen) {
-        Alert.alert('تعذر فتح الرابط', 'تأكد من صحة رابط الإبلاغ عن المشكلة في إعدادات التطبيق.');
-        return;
-      }
-
       await Linking.openURL(bugReportUrl);
       setShowSettings(false);
     } catch (error) {
       console.warn('Failed to open bug report URL', error);
-      Alert.alert('حدث خطأ', 'تعذر فتح وسيلة التواصل حالياً.');
+      Alert.alert('تعذر فتح البريد الإلكتروني', 'تأكد من وجود تطبيق بريد إلكتروني على الجهاز.');
     }
   }, [bugReportUrl]);
 
