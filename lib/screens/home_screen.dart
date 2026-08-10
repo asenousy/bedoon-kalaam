@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:vibration/vibration.dart';
@@ -9,6 +10,13 @@ import 'package:vibration/vibration.dart';
 import '../data/item_repository.dart';
 import '../models/category_settings.dart';
 import '../models/item.dart';
+import '../widgets/adaptive_banner_ad.dart';
+
+/// google_mobile_ads only supports Android and iOS.
+bool get _adsSupported =>
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS);
 
 const _timerMinMinutes = 1;
 const _timerStepMinutes = 1;
@@ -233,6 +241,10 @@ class _HomeScreenState extends State<HomeScreen>
                 label: 'اقتراح آخر',
                 onPressed: _allItems.isEmpty ? null : _getRandomItem,
               ),
+              if (_adsSupported) ...[
+                const SizedBox(height: 12),
+                const Center(child: AdaptiveBannerAd()),
+              ],
             ],
           ),
         ),

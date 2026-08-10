@@ -46,6 +46,9 @@ dependencies:
   # Opens the mail app for the bug report button.
   url_launcher: ^6.3.2
 
+  # Google AdMob banner ads.
+  google_mobile_ads: ^9.0.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
