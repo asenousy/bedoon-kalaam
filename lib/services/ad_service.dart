@@ -1,3 +1,4 @@
+import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
@@ -12,11 +13,32 @@ class AdService {
 
   static bool _initialized = false;
 
-  /// Initializes the Google Mobile Ads SDK. Safe to call multiple times.
+  /// Requests App Tracking Transparency authorization (iOS 14+ only) and
+  /// then initializes the Google Mobile Ads SDK. Safe to call multiple times.
+  ///
+  /// ATT must be requested before the first ad request so the Mobile Ads SDK
+  /// can access the IDFA and serve personalized ads, which typically pay
+  /// more than non-personalized ads. On Android, or if the user declines,
+  /// ads still load fine as non-personalized.
   static Future<void> initialize() async {
     if (_initialized) return;
+
+    await _requestTrackingAuthorizationIfNeeded();
     await MobileAds.instance.initialize();
+
     _initialized = true;
+  }
+
+  static Future<void> _requestTrackingAuthorizationIfNeeded() async {
+    if (defaultTargetPlatform != TargetPlatform.iOS) return;
+
+    final status = await AppTrackingTransparency.trackingAuthorizationStatus;
+    if (status == TrackingStatus.notDetermined) {
+      // A brief delay lets the app's UI settle before the system dialog
+      // appears, which Apple recommends for a smoother first impression.
+      await Future.delayed(const Duration(milliseconds: 200));
+      await AppTrackingTransparency.requestTrackingAuthorization();
+    }
   }
 
   /// Adaptive banner ad unit ID for the current platform.

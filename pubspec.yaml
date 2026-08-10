@@ -49,6 +49,10 @@ dependencies:
   # Google AdMob banner ads.
   google_mobile_ads: ^9.0.0
 
+  # iOS App Tracking Transparency prompt, needed to request the IDFA and
+  # unlock personalized (higher-paying) ads on iOS 14.5+.
+  app_tracking_transparency: ^2.0.7
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
