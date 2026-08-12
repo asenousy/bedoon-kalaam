@@ -206,7 +206,9 @@ class _HomeScreenState extends State<HomeScreen>
                     Align(
                       alignment: Alignment.centerLeft,
                       child: _SettingsIconButton(
-                        onPressed: () => setState(() => _showSettings = true),
+                        onPressed: () => setState(
+                          () => _showSettings = !_showSettings,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),
