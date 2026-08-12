@@ -11,6 +11,7 @@ import 'package:vibration/vibration.dart';
 import '../data/item_repository.dart';
 import '../models/category_settings.dart';
 import '../models/item.dart';
+import '../services/ad_removal_service.dart';
 import '../services/ad_service.dart';
 import '../widgets/adaptive_banner_ad.dart';
 import '../widgets/category_icon.dart';
@@ -49,6 +50,7 @@ class _HomeScreenState extends State<HomeScreen>
 
   Timer? _countdownTimer;
   late final AnimationController _flashController;
+  late final AdRemovalService _adRemovalService;
   final AudioPlayer _timeUpPlayer = AudioPlayer();
 
   @override
@@ -58,8 +60,10 @@ class _HomeScreenState extends State<HomeScreen>
       vsync: this,
       duration: const Duration(milliseconds: 450),
     );
+    _adRemovalService = AdRemovalService()
+      ..addListener(_handleAdRemovalChange);
     _loadItems();
-    _loadInterstitialAd();
+    _adRemovalService.initialize();
   }
 
   Future<void> _loadItems() async {
@@ -74,11 +78,33 @@ class _HomeScreenState extends State<HomeScreen>
     _flashController.dispose();
     _timeUpPlayer.dispose();
     _interstitialAd?.dispose();
+    _adRemovalService
+      ..removeListener(_handleAdRemovalChange)
+      ..dispose();
     super.dispose();
+  }
+
+  void _handleAdRemovalChange() {
+    if (!mounted) return;
+
+    if (_adRemovalService.isAdFree) {
+      _interstitialAd?.dispose();
+      _interstitialAd = null;
+      _isInterstitialLoading = false;
+    }
+
+    setState(() {});
+
+    if (_adRemovalService.isInitialized &&
+        !_adRemovalService.isAdFree) {
+      _loadInterstitialAd();
+    }
   }
 
   void _loadInterstitialAd() {
     if (!_adsSupported ||
+        !_adRemovalService.isInitialized ||
+        _adRemovalService.isAdFree ||
         _isInterstitialLoading ||
         _interstitialAd != null) {
       return;
@@ -167,6 +193,11 @@ class _HomeScreenState extends State<HomeScreen>
 
   void _handleSuggestionRequest() {
     if (_isShowingInterstitial) return;
+
+    if (_adRemovalService.isAdFree) {
+      _getRandomItem();
+      return;
+    }
 
     _suggestionsSinceInterstitial++;
     final interstitialAd = _interstitialAd;
@@ -269,7 +300,9 @@ class _HomeScreenState extends State<HomeScreen>
       body: SafeArea(
         child: Column(
           children: [
-            if (_adsSupported)
+            if (_adsSupported &&
+                _adRemovalService.isInitialized &&
+                !_adRemovalService.isAdFree)
               const Center(
                 heightFactor: 1,
                 child: AdaptiveBannerAd(),
@@ -344,6 +377,7 @@ class _HomeScreenState extends State<HomeScreen>
               onToggleCategory: _toggleCategory,
               timerMinutes: _timerMinutes,
               onAdjustTimer: _adjustTimer,
+              adRemovalService: _adRemovalService,
               onContactUs: _handleContactUsPress,
               onClose: () => setState(() => _showSettings = false),
             )
@@ -524,6 +558,7 @@ class _SettingsSheet extends StatelessWidget {
   final ValueChanged<ItemCategory> onToggleCategory;
   final int timerMinutes;
   final ValueChanged<int> onAdjustTimer;
+  final AdRemovalService adRemovalService;
   final VoidCallback onContactUs;
   final VoidCallback onClose;
 
@@ -532,6 +567,7 @@ class _SettingsSheet extends StatelessWidget {
     required this.onToggleCategory,
     required this.timerMinutes,
     required this.onAdjustTimer,
+    required this.adRemovalService,
     required this.onContactUs,
     required this.onClose,
   });
@@ -574,6 +610,8 @@ class _SettingsSheet extends StatelessWidget {
                 timerMinutes: timerMinutes,
                 onAdjustTimer: onAdjustTimer,
               ),
+              const SizedBox(height: 12),
+              _AdRemovalSection(service: adRemovalService),
               const SizedBox(height: 12),
               _ContactButton(onPressed: onContactUs),
               const SizedBox(height: 20),
@@ -678,7 +716,7 @@ class _TimerSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -749,6 +787,150 @@ class _StepperButton extends StatelessWidget {
           padding: const EdgeInsets.all(8),
           child: Icon(icon, size: 20, color: Colors.white),
         ),
+      ),
+    );
+  }
+}
+
+class _AdRemovalSection extends StatelessWidget {
+  final AdRemovalService service;
+
+  const _AdRemovalSection({required this.service});
+
+  @override
+  Widget build(BuildContext context) {
+    final product = service.product;
+    final isReady = service.isInitialized && product != null;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+      decoration: BoxDecoration(
+        color: service.isAdFree
+            ? const Color(0xFFF1FBF5)
+            : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: service.isAdFree
+              ? const Color(0xFF8BD6A9)
+              : const Color(0xFFFFD6D6),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            textDirection: TextDirection.rtl,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: service.isAdFree
+                      ? const Color(0xFFDDF5E7)
+                      : const Color(0xFFFFEBEB),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  service.isAdFree
+                      ? Icons.verified_outlined
+                      : Icons.block_outlined,
+                  size: 22,
+                  color: service.isAdFree
+                      ? const Color(0xFF278C50)
+                      : const Color(0xFFFF6B6B),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      service.isAdFree
+                          ? 'تمت إزالة الإعلانات'
+                          : 'تطبيق بدون إعلانات',
+                      textAlign: TextAlign.right,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: service.isAdFree
+                            ? const Color(0xFF278C50)
+                            : const Color(0xFF352A2A),
+                      ),
+                    ),
+                    if (!service.isAdFree)
+                      const Text(
+                        'دفعة واحدة',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF8B7777),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (!service.isAdFree) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 42,
+              child: FilledButton(
+                onPressed: isReady && !service.isPending
+                    ? service.purchase
+                    : null,
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFFF6B6B),
+                  disabledBackgroundColor: const Color(0xFFFFE5E5),
+                  foregroundColor: Colors.white,
+                  disabledForegroundColor: const Color(0xFFB76B6B),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: service.isPending
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Text(
+                        product == null
+                            ? 'سيتوفر قريباً'
+                            : 'إزالة الإعلانات — ${product.price}',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+              ),
+            ),
+            TextButton(
+              onPressed: service.isStoreAvailable && !service.isPending
+                  ? service.restore
+                  : null,
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFF4A90E2),
+                visualDensity: VisualDensity.compact,
+                minimumSize: const Size(0, 30),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+              ),
+              child: const Text(
+                'استعادة شراء سابق',
+                style: TextStyle(fontSize: 12),
+              ),
+            ),
+          ],
+          if (service.message != null)
+            Text(
+              service.message!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: Color(0xFF666666)),
+            ),
+        ],
       ),
     );
   }
