@@ -22,6 +22,13 @@ const _timerMinMinutes = 1;
 const _timerStepMinutes = 1;
 const _bugReportEmail = 'hanounasoft+bedoon-kalaam@hotmail.com';
 
+extension _ItemCategoryIcon on ItemCategory {
+  IconData get icon => switch (this) {
+    ItemCategory.movies => Icons.movie_outlined,
+    ItemCategory.series => Icons.tv_outlined,
+  };
+}
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -386,7 +393,7 @@ class _ItemCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 16),
-          Text(item.category.emoji, style: const TextStyle(fontSize: 56)),
+          Icon(item.category.icon, size: 56, color: const Color(0xFF211515)),
         ],
       ),
     );
@@ -563,7 +570,13 @@ class _CategoryToggle extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(category.emoji, style: const TextStyle(fontSize: 32)),
+                Icon(
+                  category.icon,
+                  size: 32,
+                  color: enabled
+                      ? const Color(0xFFFF6B6B)
+                      : const Color(0xFF666666),
+                ),
               ],
             ),
           ],

@@ -6,11 +6,6 @@ extension ItemCategoryX on ItemCategory {
         ItemCategory.series => 'مسلسل',
       };
 
-  String get emoji => switch (this) {
-        ItemCategory.movies => '🎥',
-        ItemCategory.series => '📺',
-      };
-
   String get toggleLabel => switch (this) {
         ItemCategory.movies => 'أفلام',
         ItemCategory.series => 'مسلسلات',
