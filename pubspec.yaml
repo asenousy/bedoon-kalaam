@@ -46,7 +46,7 @@ dependencies:
   # Opens the mail app for the bug report button.
   url_launcher: ^6.3.2
 
-  # Google AdMob banner ads.
+  # Google AdMob banner and interstitial ads.
   google_mobile_ads: ^9.0.0
 
   # iOS App Tracking Transparency prompt, needed to request the IDFA and

@@ -55,4 +55,19 @@ class AdService {
         ? 'ca-app-pub-3940256099942544/2934735716'
         : 'ca-app-pub-3940256099942544/9214589741';
   }
+
+  /// Interstitial ad unit ID for the current platform.
+  static String get interstitialAdUnitId {
+    if (kDebugMode) {
+      // Google's sample test interstitial unit IDs.
+      return defaultTargetPlatform == TargetPlatform.iOS
+          ? 'ca-app-pub-3940256099942544/4411468910'
+          : 'ca-app-pub-3940256099942544/1033173712';
+    }
+
+    // TODO: Replace with your own production interstitial ad unit IDs.
+    return defaultTargetPlatform == TargetPlatform.iOS
+        ? 'ca-app-pub-3940256099942544/4411468910'
+        : 'ca-app-pub-3940256099942544/1033173712';
+  }
 }

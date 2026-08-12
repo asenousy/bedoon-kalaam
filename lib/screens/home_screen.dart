@@ -4,12 +4,14 @@ import 'dart:math';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:vibration/vibration.dart';
 
 import '../data/item_repository.dart';
 import '../models/category_settings.dart';
 import '../models/item.dart';
+import '../services/ad_service.dart';
 import '../widgets/adaptive_banner_ad.dart';
 import '../widgets/category_icon.dart';
 
@@ -21,6 +23,7 @@ bool get _adsSupported =>
 
 const _timerMinMinutes = 1;
 const _timerStepMinutes = 1;
+const _suggestionsPerInterstitial = 3;
 const _bugReportEmail = 'hanounasoft+bedoon-kalaam@hotmail.com';
 
 class HomeScreen extends StatefulWidget {
@@ -38,7 +41,11 @@ class _HomeScreenState extends State<HomeScreen>
   int _timerMinutes = 2;
   bool _showSettings = false;
   bool _showTimeUp = false;
+  bool _isInterstitialLoading = false;
+  bool _isShowingInterstitial = false;
+  int _suggestionsSinceInterstitial = 0;
   CategorySettings _categorySettings = const CategorySettings();
+  InterstitialAd? _interstitialAd;
 
   Timer? _countdownTimer;
   late final AnimationController _flashController;
@@ -52,6 +59,7 @@ class _HomeScreenState extends State<HomeScreen>
       duration: const Duration(milliseconds: 450),
     );
     _loadItems();
+    _loadInterstitialAd();
   }
 
   Future<void> _loadItems() async {
@@ -65,7 +73,35 @@ class _HomeScreenState extends State<HomeScreen>
     _countdownTimer?.cancel();
     _flashController.dispose();
     _timeUpPlayer.dispose();
+    _interstitialAd?.dispose();
     super.dispose();
+  }
+
+  void _loadInterstitialAd() {
+    if (!_adsSupported ||
+        _isInterstitialLoading ||
+        _interstitialAd != null) {
+      return;
+    }
+
+    _isInterstitialLoading = true;
+    InterstitialAd.load(
+      adUnitId: AdService.interstitialAdUnitId,
+      request: const AdRequest(),
+      adLoadCallback: InterstitialAdLoadCallback(
+        onAdLoaded: (ad) {
+          _isInterstitialLoading = false;
+          if (!mounted) {
+            ad.dispose();
+            return;
+          }
+          _interstitialAd = ad;
+        },
+        onAdFailedToLoad: (error) {
+          _isInterstitialLoading = false;
+        },
+      ),
+    );
   }
 
   void _startCountdown() {
@@ -127,6 +163,47 @@ class _HomeScreenState extends State<HomeScreen>
     });
 
     _startCountdown();
+  }
+
+  void _handleSuggestionRequest() {
+    if (_isShowingInterstitial) return;
+
+    _suggestionsSinceInterstitial++;
+    final interstitialAd = _interstitialAd;
+    final shouldShowInterstitial =
+        _suggestionsSinceInterstitial >= _suggestionsPerInterstitial &&
+        interstitialAd != null;
+
+    if (!shouldShowInterstitial) {
+      _getRandomItem();
+      _loadInterstitialAd();
+      return;
+    }
+
+    _suggestionsSinceInterstitial = 0;
+    _interstitialAd = null;
+    setState(() => _isShowingInterstitial = true);
+
+    var hasFinished = false;
+    void finish(InterstitialAd ad) {
+      if (hasFinished) return;
+      hasFinished = true;
+      ad.dispose();
+      if (!mounted) return;
+
+      setState(() => _isShowingInterstitial = false);
+      _getRandomItem();
+      _loadInterstitialAd();
+    }
+
+    interstitialAd.fullScreenContentCallback = FullScreenContentCallback(
+      onAdDismissedFullScreenContent: finish,
+      onAdFailedToShowFullScreenContent: (ad, error) => finish(ad),
+    );
+
+    interstitialAd.show().onError((error, stackTrace) {
+      finish(interstitialAd);
+    });
   }
 
   void _toggleCategory(ItemCategory category) {
@@ -250,7 +327,9 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                     _PrimaryButton(
                       label: 'اقتراح آخر',
-                      onPressed: _allItems.isEmpty ? null : _getRandomItem,
+                      onPressed: _allItems.isEmpty || _isShowingInterstitial
+                          ? null
+                          : _handleSuggestionRequest,
                     ),
                   ],
                 ),
