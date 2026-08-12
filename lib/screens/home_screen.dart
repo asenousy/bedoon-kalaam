@@ -11,6 +11,7 @@ import '../data/item_repository.dart';
 import '../models/category_settings.dart';
 import '../models/item.dart';
 import '../widgets/adaptive_banner_ad.dart';
+import '../widgets/category_icon.dart';
 
 /// google_mobile_ads only supports Android and iOS.
 bool get _adsSupported =>
@@ -21,13 +22,6 @@ bool get _adsSupported =>
 const _timerMinMinutes = 1;
 const _timerStepMinutes = 1;
 const _bugReportEmail = 'hanounasoft+bedoon-kalaam@hotmail.com';
-
-extension _ItemCategoryIcon on ItemCategory {
-  IconData get icon => switch (this) {
-    ItemCategory.movies => Icons.movie_outlined,
-    ItemCategory.series => Icons.tv_outlined,
-  };
-}
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -393,7 +387,7 @@ class _ItemCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 16),
-          Icon(item.category.icon, size: 56, color: const Color(0xFF211515)),
+          CategoryIcon(category: item.category, size: 56),
         ],
       ),
     );
@@ -570,12 +564,12 @@ class _CategoryToggle extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Icon(
-                  category.icon,
+                CategoryIcon(
+                  category: category,
                   size: 32,
                   color: enabled
                       ? const Color(0xFFFF6B6B)
-                      : const Color(0xFF666666),
+                      : const Color(0xFF888888),
                 ),
               ],
             ),
