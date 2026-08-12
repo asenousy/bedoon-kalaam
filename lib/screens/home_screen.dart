@@ -190,64 +190,71 @@ class _HomeScreenState extends State<HomeScreen>
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: _SettingsIconButton(
-                  onPressed: () => setState(() => _showSettings = true),
+        child: Column(
+          children: [
+            if (_adsSupported)
+              const Center(
+                heightFactor: 1,
+                child: AdaptiveBannerAd(),
+              ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: _SettingsIconButton(
+                        onPressed: () => setState(() => _showSettings = true),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Expanded(
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_timeLeft > 0) ...[
+                              Text(
+                                _formatTime(_timeLeft),
+                                style: const TextStyle(
+                                  fontSize: 96,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF777777),
+                                  letterSpacing: 3,
+                                ),
+                              ),
+                              const SizedBox(height: 24),
+                            ],
+                            if (_showTimeUp) ...[
+                              _TimeUpBanner(controller: _flashController),
+                              const SizedBox(height: 24),
+                            ],
+                            if (_item != null)
+                              _ItemCard(item: _item!)
+                            else
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 30),
+                                child: Text(
+                                  'اضغط على الزر للحصول على اقتراح',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(fontSize: 25, color: Color(0xFF4A90E2)),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    _PrimaryButton(
+                      label: 'اقتراح آخر',
+                      onPressed: _allItems.isEmpty ? null : _getRandomItem,
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 12),
-              Expanded(
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (_timeLeft > 0) ...[
-                        Text(
-                          _formatTime(_timeLeft),
-                          style: const TextStyle(
-                            fontSize: 96,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF777777),
-                            letterSpacing: 3,
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                      ],
-                      if (_showTimeUp) ...[
-                        _TimeUpBanner(controller: _flashController),
-                        const SizedBox(height: 24),
-                      ],
-                      if (_item != null)
-                        _ItemCard(item: _item!)
-                      else
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 30),
-                          child: Text(
-                            'اضغط على الزر للحصول على اقتراح',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 25, color: Color(0xFF4A90E2)),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              _PrimaryButton(
-                label: 'اقتراح آخر',
-                onPressed: _allItems.isEmpty ? null : _getRandomItem,
-              ),
-              if (_adsSupported) ...[
-                const SizedBox(height: 12),
-                const Center(child: AdaptiveBannerAd()),
-              ],
-            ],
-          ),
+            ),
+          ],
         ),
       ),
       bottomSheet: _showSettings
