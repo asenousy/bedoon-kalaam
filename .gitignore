@@ -94,6 +94,8 @@ app.*.symbols
 # Local env files
 *.env*.local
 .env
+.env.local
+.env.*
 
 # Native
 *.jks

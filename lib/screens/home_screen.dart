@@ -17,18 +17,26 @@ import '../widgets/adaptive_banner_ad.dart';
 import '../widgets/category_icon.dart';
 
 /// google_mobile_ads only supports Android and iOS.
-bool get _adsSupported =>
+bool get _adPlatformSupported =>
     !kIsWeb &&
     (defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS);
+
+bool get _adsSupported =>
+    !_screenshotMode && _adPlatformSupported && AdService.canRequestAds;
 
 const _timerMinMinutes = 1;
 const _timerStepMinutes = 1;
 const _suggestionsPerInterstitial = 3;
 const _bugReportEmail = 'hanounasoft+bedoon-kalaam@hotmail.com';
+const _timerSoundCreditUrl =
+    'https://www.freesoundslibrary.com/mlg-air-horn-sound-effect/';
+const _screenshotMode = bool.fromEnvironment('SCREENSHOT_MODE');
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final List<Item>? initialItems;
+
+  const HomeScreen({super.key, this.initialItems});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -40,8 +48,9 @@ class _HomeScreenState extends State<HomeScreen>
   Item? _item;
   int _timeLeft = 0;
   int _timerMinutes = 2;
-  bool _showSettings = false;
+  bool _showSettings = _screenshotMode;
   bool _showTimeUp = false;
+  bool _isWaitingToStart = false;
   bool _isInterstitialLoading = false;
   bool _isShowingInterstitial = false;
   int _suggestionsSinceInterstitial = 0;
@@ -51,19 +60,36 @@ class _HomeScreenState extends State<HomeScreen>
   Timer? _countdownTimer;
   late final AnimationController _flashController;
   late final AdRemovalService _adRemovalService;
+  final AudioPlayer _countdownBeepPlayer = AudioPlayer();
   final AudioPlayer _timeUpPlayer = AudioPlayer();
 
   @override
   void initState() {
     super.initState();
+    _allItems = widget.initialItems ?? [];
     _flashController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 450),
     );
-    _adRemovalService = AdRemovalService()
-      ..addListener(_handleAdRemovalChange);
-    _loadItems();
+    _adRemovalService = AdRemovalService()..addListener(_handleAdRemovalChange);
+    if (widget.initialItems == null) _loadItems();
     _adRemovalService.initialize();
+    _initializeAds();
+  }
+
+  Future<void> _initializeAds() async {
+    if (_screenshotMode || !_adPlatformSupported) return;
+
+    try {
+      await AdService.initialize();
+    } catch (error, stackTrace) {
+      debugPrint('Unable to initialize ads: $error\n$stackTrace');
+      return;
+    }
+    if (!mounted) return;
+
+    setState(() {});
+    _loadInterstitialAd();
   }
 
   Future<void> _loadItems() async {
@@ -76,6 +102,7 @@ class _HomeScreenState extends State<HomeScreen>
   void dispose() {
     _countdownTimer?.cancel();
     _flashController.dispose();
+    _countdownBeepPlayer.dispose();
     _timeUpPlayer.dispose();
     _interstitialAd?.dispose();
     _adRemovalService
@@ -95,8 +122,7 @@ class _HomeScreenState extends State<HomeScreen>
 
     setState(() {});
 
-    if (_adRemovalService.isInitialized &&
-        !_adRemovalService.isAdFree) {
+    if (_adRemovalService.isInitialized && !_adRemovalService.isAdFree) {
       _loadInterstitialAd();
     }
   }
@@ -137,8 +163,26 @@ class _HomeScreenState extends State<HomeScreen>
       setState(() => _timeLeft--);
       if (_timeLeft == 0) {
         _onTimeUp();
+      } else if (_timeLeft <= 5) {
+        unawaited(_playCountdownBeep());
       }
     });
+  }
+
+  void _beginRound() {
+    if (_item == null || !_isWaitingToStart) return;
+
+    setState(() => _isWaitingToStart = false);
+    _startCountdown();
+  }
+
+  Future<void> _playCountdownBeep() async {
+    try {
+      await _countdownBeepPlayer.stop();
+      await _countdownBeepPlayer.play(AssetSource('sounds/countdown-beep.mp3'));
+    } catch (_) {
+      // Ignore playback failures (e.g. unsupported platform/simulator audio).
+    }
   }
 
   Future<void> _onTimeUp() async {
@@ -146,6 +190,7 @@ class _HomeScreenState extends State<HomeScreen>
     _flashController.repeat(reverse: true);
 
     try {
+      await _countdownBeepPlayer.stop();
       await _timeUpPlayer.stop();
       await _timeUpPlayer.play(AssetSource('sounds/time-up.mp3'));
     } catch (_) {
@@ -155,9 +200,7 @@ class _HomeScreenState extends State<HomeScreen>
     try {
       final hasVibrator = await Vibration.hasVibrator();
       if (hasVibrator) {
-        Vibration.vibrate(
-          pattern: [0, 500, 250, 500, 250, 500],
-        );
+        Vibration.vibrate(pattern: [0, 500, 250, 500, 250, 500]);
       }
     } catch (_) {
       // Ignore vibration failures.
@@ -167,6 +210,8 @@ class _HomeScreenState extends State<HomeScreen>
   void _stopTimeUpFeedback() {
     _flashController.stop();
     _flashController.value = 0;
+    unawaited(_countdownBeepPlayer.stop());
+    unawaited(_timeUpPlayer.stop());
     Vibration.cancel();
   }
 
@@ -181,14 +226,26 @@ class _HomeScreenState extends State<HomeScreen>
 
     if (enabledItems.isEmpty) return;
 
-    final randomItem = enabledItems[Random().nextInt(enabledItems.length)];
+    var candidateItems = enabledItems;
+    final currentItem = _item;
+    if (currentItem != null) {
+      final alternatives = enabledItems
+          .where(
+            (item) =>
+                item.title != currentItem.title ||
+                item.category != currentItem.category,
+          )
+          .toList();
+      if (alternatives.isNotEmpty) candidateItems = alternatives;
+    }
+
+    final randomItem = candidateItems[Random().nextInt(candidateItems.length)];
 
     setState(() {
       _item = randomItem;
       _timeLeft = _timerMinutes * 60;
+      _isWaitingToStart = true;
     });
-
-    _startCountdown();
   }
 
   void _handleSuggestionRequest() {
@@ -268,12 +325,76 @@ class _HomeScreenState extends State<HomeScreen>
       if (launched && mounted) {
         setState(() => _showSettings = false);
       } else if (mounted) {
-        _showAlert('تعذر فتح البريد الإلكتروني', 'تأكد من وجود تطبيق بريد إلكتروني على الجهاز.');
+        _showAlert(
+          'تعذر فتح البريد الإلكتروني',
+          'تأكد من وجود تطبيق بريد إلكتروني على الجهاز.',
+        );
       }
     } catch (_) {
       if (mounted) {
-        _showAlert('تعذر فتح البريد الإلكتروني', 'تأكد من وجود تطبيق بريد إلكتروني على الجهاز.');
+        _showAlert(
+          'تعذر فتح البريد الإلكتروني',
+          'تأكد من وجود تطبيق بريد إلكتروني على الجهاز.',
+        );
       }
+    }
+  }
+
+  void _handleAboutPress() {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('حول التطبيق', textAlign: TextAlign.right),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'لعبة جماعية لتخمين عناوين الأفلام والمسلسلات.',
+                textAlign: TextAlign.right,
+              ),
+              const SizedBox(height: 10),
+              TextButton(
+                onPressed: () => launchUrl(
+                  Uri.parse(_timerSoundCreditUrl),
+                  mode: LaunchMode.externalApplication,
+                ),
+                child: const Text(
+                  'مؤثر انتهاء الوقت: MLG Air Horn — CC BY 4.0',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('إغلاق'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _handlePrivacyOptionsPress() async {
+    final opened = await AdService.showPrivacyOptions();
+    if (!mounted) return;
+
+    if (!_adsSupported) {
+      _interstitialAd?.dispose();
+      _interstitialAd = null;
+      _isInterstitialLoading = false;
+    }
+
+    setState(() {});
+    if (_adsSupported) _loadInterstitialAd();
+
+    if (!opened) {
+      _showAlert(
+        'تعذر فتح خيارات الخصوصية',
+        'تحقق من اتصالك بالإنترنت وحاول مرة أخرى.',
+      );
     }
   }
 
@@ -295,6 +416,10 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
+    final canRequestSuggestion =
+        !_isShowingInterstitial &&
+        _allItems.any((item) => _categorySettings.isEnabled(item.category));
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -303,23 +428,28 @@ class _HomeScreenState extends State<HomeScreen>
             if (_adsSupported &&
                 _adRemovalService.isInitialized &&
                 !_adRemovalService.isAdFree)
-              const Center(
-                heightFactor: 1,
-                child: AdaptiveBannerAd(),
-              ),
+              const Center(heightFactor: 1, child: AdaptiveBannerAd()),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: _SettingsIconButton(
-                        onPressed: () => setState(
-                          () => _showSettings = !_showSettings,
+                    Row(
+                      textDirection: TextDirection.ltr,
+                      children: [
+                        _SettingsIconButton(
+                          onPressed: () =>
+                              setState(() => _showSettings = !_showSettings),
                         ),
-                      ),
+                        const Spacer(),
+                        if (_item != null)
+                          _SkipButton(
+                            onPressed: canRequestSuggestion
+                                ? _handleSuggestionRequest
+                                : null,
+                          ),
+                      ],
                     ),
                     const SizedBox(height: 12),
                     Expanded(
@@ -328,16 +458,20 @@ class _HomeScreenState extends State<HomeScreen>
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (_timeLeft > 0) ...[
-                              Text(
-                                _formatTime(_timeLeft),
-                                style: const TextStyle(
-                                  fontSize: 96,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF777777),
-                                  letterSpacing: 3,
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  _formatTime(_timeLeft),
+                                  maxLines: 1,
+                                  style: const TextStyle(
+                                    fontSize: 96,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF777777),
+                                    letterSpacing: 3,
+                                  ),
                                 ),
                               ),
-                              const SizedBox(height: 24),
+                              const SizedBox(height: 16),
                             ],
                             if (_showTimeUp) ...[
                               _TimeUpBanner(controller: _flashController),
@@ -346,24 +480,35 @@ class _HomeScreenState extends State<HomeScreen>
                             if (_item != null)
                               _ItemCard(item: _item!)
                             else
-                              const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 30),
-                                child: Text(
-                                  'اضغط على الزر للحصول على اقتراح',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(fontSize: 25, color: Color(0xFF4A90E2)),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 30,
+                                ),
+                                child: SizedBox(
+                                  width: 240,
+                                  child: _PrimaryButton(
+                                    key: const ValueKey('ready-button'),
+                                    label: 'جاهز',
+                                    icon: Icons.play_arrow_rounded,
+                                    backgroundColor: const Color(0xFF2E7D32),
+                                    onPressed: canRequestSuggestion
+                                        ? _handleSuggestionRequest
+                                        : null,
+                                  ),
                                 ),
                               ),
                           ],
                         ),
                       ),
                     ),
-                    _PrimaryButton(
-                      label: 'اقتراح آخر',
-                      onPressed: _allItems.isEmpty || _isShowingInterstitial
-                          ? null
-                          : _handleSuggestionRequest,
-                    ),
+                    if (_isWaitingToStart)
+                      _PrimaryButton(
+                        key: const ValueKey('ready-button'),
+                        label: 'جاهز',
+                        icon: Icons.play_arrow_rounded,
+                        backgroundColor: const Color(0xFF2E7D32),
+                        onPressed: _isShowingInterstitial ? null : _beginRound,
+                      ),
                   ],
                 ),
               ),
@@ -378,6 +523,10 @@ class _HomeScreenState extends State<HomeScreen>
               timerMinutes: _timerMinutes,
               onAdjustTimer: _adjustTimer,
               adRemovalService: _adRemovalService,
+              onPrivacyOptions: AdService.privacyOptionsRequired
+                  ? _handlePrivacyOptionsPress
+                  : null,
+              onAbout: _handleAboutPress,
               onContactUs: _handleContactUsPress,
               onClose: () => setState(() => _showSettings = false),
             )
@@ -399,7 +548,11 @@ class _SettingsIconButton extends StatelessWidget {
       elevation: 3,
       child: IconButton(
         onPressed: onPressed,
-        icon: const Icon(Icons.settings_outlined, color: Color(0xFF4A90E2), size: 32),
+        icon: const Icon(
+          Icons.settings_outlined,
+          color: Color(0xFF4A90E2),
+          size: 32,
+        ),
       ),
     );
   }
@@ -519,8 +672,16 @@ class _ItemCard extends StatelessWidget {
 class _PrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
+  final Color backgroundColor;
+  final IconData? icon;
 
-  const _PrimaryButton({required this.label, required this.onPressed});
+  const _PrimaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.backgroundColor = const Color(0xFFFF6B6B),
+    this.icon,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -538,15 +699,67 @@ class _PrimaryButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFFFF6B6B),
+          backgroundColor: backgroundColor,
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 32),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
           elevation: 0,
         ),
-        child: Text(
-          label,
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+        child: icon == null
+            ? Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 28),
+                  const SizedBox(width: 8),
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class _SkipButton extends StatelessWidget {
+  final VoidCallback? onPressed;
+
+  const _SkipButton({required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: OutlinedButton.icon(
+        key: const ValueKey('skip-button'),
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: const Color(0xFFD94F4F),
+          backgroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          side: const BorderSide(color: Color(0xFFFF6B6B), width: 2),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+        icon: const Icon(Icons.skip_next_rounded, size: 24),
+        label: const Text(
+          'تخطي',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
       ),
     );
@@ -559,6 +772,8 @@ class _SettingsSheet extends StatelessWidget {
   final int timerMinutes;
   final ValueChanged<int> onAdjustTimer;
   final AdRemovalService adRemovalService;
+  final VoidCallback? onPrivacyOptions;
+  final VoidCallback onAbout;
   final VoidCallback onContactUs;
   final VoidCallback onClose;
 
@@ -568,67 +783,90 @@ class _SettingsSheet extends StatelessWidget {
     required this.timerMinutes,
     required this.onAdjustTimer,
     required this.adRemovalService,
+    required this.onPrivacyOptions,
+    required this.onAbout,
     required this.onContactUs,
     required this.onClose,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.9,
       ),
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              const Text(
-                'اختر الفئات',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFFFF6B6B),
-                ),
-              ),
-              const SizedBox(height: 20),
-              _CategoryToggle(
-                category: ItemCategory.movies,
-                enabled: categorySettings.movies,
-                onTap: () => onToggleCategory(ItemCategory.movies),
-              ),
-              const SizedBox(height: 10),
-              _CategoryToggle(
-                category: ItemCategory.series,
-                enabled: categorySettings.series,
-                onTap: () => onToggleCategory(ItemCategory.series),
-              ),
-              const SizedBox(height: 20),
-              _TimerSection(
-                timerMinutes: timerMinutes,
-                onAdjustTimer: onAdjustTimer,
-              ),
-              const SizedBox(height: 12),
-              _AdRemovalSection(service: adRemovalService),
-              const SizedBox(height: 12),
-              _ContactButton(onPressed: onContactUs),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: onClose,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF4A90E2),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 15),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            key: const ValueKey('settings-scroll-view'),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: Column(
+              children: [
+                const Text(
+                  'اختر الفئات',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFFFF6B6B),
                   ),
-                  child: const Text('إغلاق', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                 ),
-              ),
-            ],
+                const SizedBox(height: 20),
+                _CategoryToggle(
+                  category: ItemCategory.movies,
+                  enabled: categorySettings.movies,
+                  onTap: () => onToggleCategory(ItemCategory.movies),
+                ),
+                const SizedBox(height: 10),
+                _CategoryToggle(
+                  category: ItemCategory.series,
+                  enabled: categorySettings.series,
+                  onTap: () => onToggleCategory(ItemCategory.series),
+                ),
+                const SizedBox(height: 20),
+                _TimerSection(
+                  timerMinutes: timerMinutes,
+                  onAdjustTimer: onAdjustTimer,
+                ),
+                const SizedBox(height: 12),
+                _AdRemovalSection(service: adRemovalService),
+                if (onPrivacyOptions != null) ...[
+                  const SizedBox(height: 12),
+                  _PrivacyOptionsButton(onPressed: onPrivacyOptions!),
+                ],
+                const SizedBox(height: 12),
+                _AboutButton(onPressed: onAbout),
+                const SizedBox(height: 8),
+                _ContactButton(onPressed: onContactUs),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: onClose,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF4A90E2),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'إغلاق',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -678,7 +916,9 @@ class _CategoryToggle extends StatelessWidget {
             Icon(
               enabled ? Icons.check_circle : Icons.circle_outlined,
               size: 24,
-              color: enabled ? const Color(0xFFFF6B6B) : const Color(0xFF888888),
+              color: enabled
+                  ? const Color(0xFFFF6B6B)
+                  : const Color(0xFF888888),
             ),
             Row(
               children: [
@@ -686,7 +926,9 @@ class _CategoryToggle extends StatelessWidget {
                   category.toggleLabel,
                   style: TextStyle(
                     fontSize: 18,
-                    color: enabled ? const Color(0xFFFF6B6B) : const Color(0xFF666666),
+                    color: enabled
+                        ? const Color(0xFFFF6B6B)
+                        : const Color(0xFF666666),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -710,7 +952,10 @@ class _TimerSection extends StatelessWidget {
   final int timerMinutes;
   final ValueChanged<int> onAdjustTimer;
 
-  const _TimerSection({required this.timerMinutes, required this.onAdjustTimer});
+  const _TimerSection({
+    required this.timerMinutes,
+    required this.onAdjustTimer,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -728,7 +973,11 @@ class _TimerSection extends StatelessWidget {
           const Text(
             'مدة المؤقت (بالدقائق)',
             textAlign: TextAlign.right,
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xFF4A90E2)),
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF4A90E2),
+            ),
           ),
           const SizedBox(height: 12),
           Container(
@@ -746,7 +995,11 @@ class _TimerSection extends StatelessWidget {
                 ),
                 Text(
                   '$timerMinutes',
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Color(0xFF4A90E2)),
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF4A90E2),
+                  ),
                 ),
                 _StepperButton(
                   icon: Icons.remove,
@@ -761,7 +1014,11 @@ class _TimerSection extends StatelessWidget {
           const Text(
             'سيبدأ العد التنازلي من القيمة المحددة عند اختيار عنصر جديد.',
             textAlign: TextAlign.right,
-            style: TextStyle(fontSize: 12, color: Color(0xFF6B7A99), height: 1.3),
+            style: TextStyle(
+              fontSize: 12,
+              color: Color(0xFF6B7A99),
+              height: 1.3,
+            ),
           ),
         ],
       ),
@@ -778,7 +1035,9 @@ class _StepperButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: onPressed == null ? const Color(0xFFA9B8D9) : const Color(0xFF4A90E2),
+      color: onPressed == null
+          ? const Color(0xFFA9B8D9)
+          : const Color(0xFF4A90E2),
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         onTap: onPressed,
@@ -806,9 +1065,7 @@ class _AdRemovalSection extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
       decoration: BoxDecoration(
-        color: service.isAdFree
-            ? const Color(0xFFF1FBF5)
-            : Colors.white,
+        color: service.isAdFree ? const Color(0xFFF1FBF5) : Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: service.isAdFree
@@ -877,7 +1134,9 @@ class _AdRemovalSection extends StatelessWidget {
             SizedBox(
               height: 42,
               child: FilledButton(
-                onPressed: isReady && !service.isPending
+                onPressed: _screenshotMode
+                    ? () {}
+                    : isReady && !service.isPending
                     ? service.purchase
                     : null,
                 style: FilledButton.styleFrom(
@@ -899,7 +1158,7 @@ class _AdRemovalSection extends StatelessWidget {
                       )
                     : Text(
                         product == null
-                            ? 'سيتوفر قريباً'
+                            ? 'إزالة الإعلانات'
                             : 'إزالة الإعلانات — ${product.price}',
                         style: const TextStyle(
                           fontSize: 14,
@@ -936,6 +1195,50 @@ class _AdRemovalSection extends StatelessWidget {
   }
 }
 
+class _PrivacyOptionsButton extends StatelessWidget {
+  final VoidCallback onPressed;
+
+  const _PrivacyOptionsButton({required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      onPressed: onPressed,
+      icon: const Icon(Icons.privacy_tip_outlined, size: 18),
+      label: const Text(
+        'خيارات الخصوصية',
+        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+      ),
+      style: TextButton.styleFrom(
+        foregroundColor: const Color(0xFF4A90E2),
+        visualDensity: VisualDensity.compact,
+      ),
+    );
+  }
+}
+
+class _AboutButton extends StatelessWidget {
+  final VoidCallback onPressed;
+
+  const _AboutButton({required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      onPressed: onPressed,
+      icon: const Icon(Icons.info_outline, size: 18),
+      label: const Text(
+        'حول التطبيق',
+        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+      ),
+      style: TextButton.styleFrom(
+        foregroundColor: const Color(0xFF4A90E2),
+        visualDensity: VisualDensity.compact,
+      ),
+    );
+  }
+}
+
 class _ContactButton extends StatelessWidget {
   final VoidCallback onPressed;
 
@@ -958,11 +1261,19 @@ class _ContactButton extends StatelessWidget {
           child: const Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.bug_report_outlined, size: 18, color: Color(0xFF4A90E2)),
+              Icon(
+                Icons.bug_report_outlined,
+                size: 18,
+                color: Color(0xFF4A90E2),
+              ),
               SizedBox(width: 8),
               Text(
                 'الإبلاغ عن مشكلة',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF4A90E2)),
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF4A90E2),
+                ),
               ),
             ],
           ),

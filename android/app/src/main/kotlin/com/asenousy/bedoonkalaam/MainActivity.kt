@@ -1,4 +1,4 @@
-package com.bedoonkalaam.bedoon_kalaam
+package com.asenousy.bedoonkalaam
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Bedoon Kalaam</string>
+	<string>بدون كلام</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -26,6 +26,8 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -71,11 +73,9 @@
 	     AdMob) accesses the IDFA for tracking/ad personalization. -->
 	<key>NSUserTrackingUsageDescription</key>
 	<string>سيتم استخدام هذا التعريف لتقديم إعلانات أكثر ملاءمة لك.</string>
-	<!-- AdMob App ID. This is Google's sample test app ID; replace it with
-	     your own app's ID from the AdMob UI before release. See:
-	     https://developers.google.com/admob/ios/quick-start -->
+	<!-- Production AdMob App ID for the iOS app. -->
 	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<string>ca-app-pub-2772217612632726~4104516055</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>

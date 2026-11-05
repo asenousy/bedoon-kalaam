@@ -1,8 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Required for Google Play one-time products and purchase restoration. -->
+    <uses-permission android:name="com.android.vending.BILLING" />
+
     <application
-        android:label="bedoon_kalaam"
+        android:label="بدون كلام"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -31,12 +35,10 @@
             android:name="flutterEmbedding"
             android:value="2" />
 
-        <!-- AdMob App ID. This is Google's sample test app ID; replace it with
-             your own app's ID from the AdMob UI before release. See:
-             https://developers.google.com/admob/flutter/quick-start -->
+        <!-- Production AdMob App ID for the Android app. -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="ca-app-pub-2772217612632726~6534353791" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

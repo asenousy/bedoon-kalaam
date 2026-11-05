@@ -18,17 +18,31 @@ flutter analyze lib test
 flutter test
 ```
 
+## Maintain the movie and TV catalog
+
+The app bundles Arabic movie and series titles in `assets/data/movies.json` and
+`assets/data/series.json`. The current lists were imported from a third-party
+title database. Gameplay works offline and does not fetch titles from a service.
+
+Edit the JSON arrays directly when adding or removing prompts. Check that each
+entry is a real title in the correct category, is recognizable to players, and
+does not duplicate an existing prompt. Review catalog changes in the app and run
+the project checks before release.
+
 ## Before publishing
 
 Complete every item in this section before uploading a production build.
+Before publishing the imported catalog without source credit, confirm that the
+data provider permits this use, or replace the catalog with independently
+sourced titles. The current lack of credit is not evidence of permission.
 
 ### 1. Finalize the app identity and version
 
 - Confirm the iOS bundle identifier in
   `ios/Runner.xcodeproj/project.pbxproj`. It is currently
-  `com.bedoonkalaam.bedoonKalaam`.
+  `com.asenousy.bedoonkalaam`.
 - Confirm the Android application ID in `android/app/build.gradle.kts`. It is
-  currently `com.bedoonkalaam.bedoon_kalaam`.
+  currently `com.asenousy.bedoonkalaam`.
 - Create matching apps in App Store Connect and Google Play Console.
 - Configure Apple signing, the distribution certificate, and provisioning
   profile in Xcode.
@@ -39,22 +53,25 @@ Complete every item in this section before uploading a production build.
 
 App identifiers should be treated as permanent after release.
 
-### 2. Replace every AdMob test identifier
+Android release builds read signing credentials from the ignored
+`android/key.properties` file:
 
-The project intentionally uses Google's sample identifiers. Do not publish
-with them.
+```properties
+storePassword=your-secure-store-password
+keyPassword=your-secure-key-password
+keyAlias=upload
+storeFile=/absolute/path/to/bedoon-kalaam-upload.jks
+```
 
-- Create separate iOS and Android apps in AdMob.
-- Create one banner and one interstitial ad unit for each platform.
-- Replace the production banner and interstitial unit IDs in
-  `lib/services/ad_service.dart`.
-- Keep Google's sample IDs inside the `kDebugMode` branches so development
-  builds never generate invalid traffic.
-- Replace the sample iOS AdMob app ID under `GADApplicationIdentifier` in
-  `ios/Runner/Info.plist`.
-- Replace the sample Android AdMob app ID under
-  `com.google.android.gms.ads.APPLICATION_ID` in
-  `android/app/src/main/AndroidManifest.xml`.
+The keystore and `key.properties` are intentionally ignored by Git. Back up
+both securely; losing the upload key complicates future Play Store updates.
+
+### 2. Verify the AdMob configuration
+
+Production AdMob app IDs and banner/interstitial ad-unit IDs are configured
+for both iOS and Android. Debug builds continue to use Google's sample ad
+units so development activity cannot generate invalid production traffic.
+
 - Confirm that a release build loads live ads, but do not click your own live
   ads. Use registered test devices while testing.
 
