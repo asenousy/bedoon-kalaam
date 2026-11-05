@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Store connectivity and advertising in release builds. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Required for Google Play one-time products and purchase restoration. -->
     <uses-permission android:name="com.android.vending.BILLING" />
 

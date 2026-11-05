@@ -15,6 +15,7 @@ import '../services/ad_removal_service.dart';
 import '../services/ad_service.dart';
 import '../widgets/adaptive_banner_ad.dart';
 import '../widgets/category_icon.dart';
+import 'privacy_policy_screen.dart';
 
 /// google_mobile_ads only supports Android and iOS.
 bool get _adPlatformSupported =>
@@ -27,7 +28,7 @@ bool get _adsSupported =>
 
 const _timerMinMinutes = 1;
 const _timerStepMinutes = 1;
-const _suggestionsPerInterstitial = 3;
+const _completedRoundsPerInterstitial = 3;
 const _bugReportEmail = 'hanounasoft+bedoon-kalaam@hotmail.com';
 const _timerSoundCreditUrl =
     'https://www.freesoundslibrary.com/mlg-air-horn-sound-effect/';
@@ -43,7 +44,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   List<Item> _allItems = [];
   Item? _item;
   int _timeLeft = 0;
@@ -53,7 +54,9 @@ class _HomeScreenState extends State<HomeScreen>
   bool _isWaitingToStart = false;
   bool _isInterstitialLoading = false;
   bool _isShowingInterstitial = false;
-  int _suggestionsSinceInterstitial = 0;
+  bool _adInitializationStarted = false;
+  bool _resumeCountdownOnForeground = false;
+  int _completedRoundsSinceInterstitial = 0;
   CategorySettings _categorySettings = const CategorySettings();
   InterstitialAd? _interstitialAd;
 
@@ -63,9 +66,13 @@ class _HomeScreenState extends State<HomeScreen>
   final AudioPlayer _countdownBeepPlayer = AudioPlayer();
   final AudioPlayer _timeUpPlayer = AudioPlayer();
 
+  bool get _shouldUseAds =>
+      _adRemovalService.isAdDecisionReady && !_adRemovalService.isAdFree;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _allItems = widget.initialItems ?? [];
     _flashController = AnimationController(
       vsync: this,
@@ -74,19 +81,28 @@ class _HomeScreenState extends State<HomeScreen>
     _adRemovalService = AdRemovalService()..addListener(_handleAdRemovalChange);
     if (widget.initialItems == null) _loadItems();
     _adRemovalService.initialize();
-    _initializeAds();
   }
 
   Future<void> _initializeAds() async {
-    if (_screenshotMode || !_adPlatformSupported) return;
+    if (_adInitializationStarted ||
+        _screenshotMode ||
+        !_adPlatformSupported ||
+        !_shouldUseAds) {
+      return;
+    }
+    _adInitializationStarted = true;
 
     try {
       await AdService.initialize();
     } catch (error, stackTrace) {
+      _adInitializationStarted = false;
       debugPrint('Unable to initialize ads: $error\n$stackTrace');
       return;
     }
-    if (!mounted) return;
+    if (!mounted || !_shouldUseAds) {
+      _adInitializationStarted = false;
+      return;
+    }
 
     setState(() {});
     _loadInterstitialAd();
@@ -99,7 +115,30 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (_resumeCountdownOnForeground) {
+        _resumeCountdownOnForeground = false;
+        if (_timeLeft > 0 && !_isWaitingToStart && !_showTimeUp) {
+          _startCountdown();
+        }
+      }
+      unawaited(_adRemovalService.refreshEntitlement());
+      if (_shouldUseAds) unawaited(_initializeAds());
+    } else if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      if (_countdownTimer?.isActive ?? false) {
+        _resumeCountdownOnForeground = true;
+        _countdownTimer?.cancel();
+        _countdownTimer = null;
+      }
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _countdownTimer?.cancel();
     _flashController.dispose();
     _countdownBeepPlayer.dispose();
@@ -122,15 +161,14 @@ class _HomeScreenState extends State<HomeScreen>
 
     setState(() {});
 
-    if (_adRemovalService.isInitialized && !_adRemovalService.isAdFree) {
-      _loadInterstitialAd();
+    if (_shouldUseAds) {
+      unawaited(_initializeAds());
     }
   }
 
   void _loadInterstitialAd() {
     if (!_adsSupported ||
-        !_adRemovalService.isInitialized ||
-        _adRemovalService.isAdFree ||
+        !_shouldUseAds ||
         _isInterstitialLoading ||
         _interstitialAd != null) {
       return;
@@ -143,7 +181,7 @@ class _HomeScreenState extends State<HomeScreen>
       adLoadCallback: InterstitialAdLoadCallback(
         onAdLoaded: (ad) {
           _isInterstitialLoading = false;
-          if (!mounted) {
+          if (!mounted || !_shouldUseAds) {
             ad.dispose();
             return;
           }
@@ -158,10 +196,16 @@ class _HomeScreenState extends State<HomeScreen>
 
   void _startCountdown() {
     _countdownTimer?.cancel();
+    _resumeCountdownOnForeground = false;
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_timeLeft <= 0) return;
+      if (_timeLeft <= 0) {
+        timer.cancel();
+        return;
+      }
       setState(() => _timeLeft--);
       if (_timeLeft == 0) {
+        timer.cancel();
+        _countdownTimer = null;
         _onTimeUp();
       } else if (_timeLeft <= 5) {
         unawaited(_playCountdownBeep());
@@ -186,6 +230,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> _onTimeUp() async {
+    _completedRoundsSinceInterstitial++;
     setState(() => _showTimeUp = true);
     _flashController.repeat(reverse: true);
 
@@ -218,6 +263,8 @@ class _HomeScreenState extends State<HomeScreen>
   void _getRandomItem() {
     _stopTimeUpFeedback();
     _countdownTimer?.cancel();
+    _countdownTimer = null;
+    _resumeCountdownOnForeground = false;
     setState(() => _showTimeUp = false);
 
     final enabledItems = _allItems
@@ -251,15 +298,17 @@ class _HomeScreenState extends State<HomeScreen>
   void _handleSuggestionRequest() {
     if (_isShowingInterstitial) return;
 
-    if (_adRemovalService.isAdFree) {
+    // A Skip during an active round must never interrupt play with an ad.
+    // Time-up is the natural break before the next round starts.
+    if (!_shouldUseAds || !_showTimeUp) {
       _getRandomItem();
+      _loadInterstitialAd();
       return;
     }
 
-    _suggestionsSinceInterstitial++;
     final interstitialAd = _interstitialAd;
     final shouldShowInterstitial =
-        _suggestionsSinceInterstitial >= _suggestionsPerInterstitial &&
+        _completedRoundsSinceInterstitial >= _completedRoundsPerInterstitial &&
         interstitialAd != null;
 
     if (!shouldShowInterstitial) {
@@ -268,8 +317,9 @@ class _HomeScreenState extends State<HomeScreen>
       return;
     }
 
-    _suggestionsSinceInterstitial = 0;
+    _completedRoundsSinceInterstitial = 0;
     _interstitialAd = null;
+    _stopTimeUpFeedback();
     setState(() => _isShowingInterstitial = true);
 
     var hasFinished = false;
@@ -398,6 +448,14 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
+  void _handlePrivacyPolicyPress() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => const PrivacyPolicyScreen(),
+      ),
+    );
+  }
+
   void _showAlert(String title, String message) {
     showDialog<void>(
       context: context,
@@ -425,9 +483,7 @@ class _HomeScreenState extends State<HomeScreen>
       body: SafeArea(
         child: Column(
           children: [
-            if (_adsSupported &&
-                _adRemovalService.isInitialized &&
-                !_adRemovalService.isAdFree)
+            if (_adsSupported && _shouldUseAds)
               const Center(heightFactor: 1, child: AdaptiveBannerAd()),
             Expanded(
               child: Padding(
@@ -526,6 +582,7 @@ class _HomeScreenState extends State<HomeScreen>
               onPrivacyOptions: AdService.privacyOptionsRequired
                   ? _handlePrivacyOptionsPress
                   : null,
+              onPrivacyPolicy: _handlePrivacyPolicyPress,
               onAbout: _handleAboutPress,
               onContactUs: _handleContactUsPress,
               onClose: () => setState(() => _showSettings = false),
@@ -773,6 +830,7 @@ class _SettingsSheet extends StatelessWidget {
   final ValueChanged<int> onAdjustTimer;
   final AdRemovalService adRemovalService;
   final VoidCallback? onPrivacyOptions;
+  final VoidCallback onPrivacyPolicy;
   final VoidCallback onAbout;
   final VoidCallback onContactUs;
   final VoidCallback onClose;
@@ -784,6 +842,7 @@ class _SettingsSheet extends StatelessWidget {
     required this.onAdjustTimer,
     required this.adRemovalService,
     required this.onPrivacyOptions,
+    required this.onPrivacyPolicy,
     required this.onAbout,
     required this.onContactUs,
     required this.onClose,
@@ -839,6 +898,8 @@ class _SettingsSheet extends StatelessWidget {
                   const SizedBox(height: 12),
                   _PrivacyOptionsButton(onPressed: onPrivacyOptions!),
                 ],
+                const SizedBox(height: 12),
+                _PrivacyPolicyButton(onPressed: onPrivacyPolicy),
                 const SizedBox(height: 12),
                 _AboutButton(onPressed: onAbout),
                 const SizedBox(height: 8),
@@ -1059,7 +1120,6 @@ class _AdRemovalSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final product = service.product;
-    final isReady = service.isInitialized && product != null;
 
     return Container(
       width: double.infinity,
@@ -1136,7 +1196,7 @@ class _AdRemovalSection extends StatelessWidget {
               child: FilledButton(
                 onPressed: _screenshotMode
                     ? () {}
-                    : isReady && !service.isPending
+                    : service.canPurchase
                     ? service.purchase
                     : null,
                 style: FilledButton.styleFrom(
@@ -1207,6 +1267,28 @@ class _PrivacyOptionsButton extends StatelessWidget {
       icon: const Icon(Icons.privacy_tip_outlined, size: 18),
       label: const Text(
         'خيارات الخصوصية',
+        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+      ),
+      style: TextButton.styleFrom(
+        foregroundColor: const Color(0xFF4A90E2),
+        visualDensity: VisualDensity.compact,
+      ),
+    );
+  }
+}
+
+class _PrivacyPolicyButton extends StatelessWidget {
+  final VoidCallback onPressed;
+
+  const _PrivacyPolicyButton({required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      onPressed: onPressed,
+      icon: const Icon(Icons.policy_outlined, size: 18),
+      label: const Text(
+        'سياسة الخصوصية',
         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
       style: TextButton.styleFrom(

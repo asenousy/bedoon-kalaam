@@ -88,6 +88,33 @@ void main() {
     expect(find.text('2:00'), findsOneWidget);
   });
 
+  testWidgets('An active round pauses in the background and resumes', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: HomeScreen(
+          initialItems: [Item('فيلم تجريبي', ItemCategory.movies)],
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byKey(const ValueKey('ready-button')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('ready-button')));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('1:59'), findsOneWidget);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump(const Duration(seconds: 10));
+    expect(find.text('1:59'), findsOneWidget);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('1:58'), findsOneWidget);
+  });
+
   testWidgets('Settings offers ad removal and purchase restoration', (
     tester,
   ) async {
@@ -99,6 +126,28 @@ void main() {
 
     expect(find.text('تطبيق بدون إعلانات'), findsOneWidget);
     expect(find.text('استعادة شراء سابق'), findsOneWidget);
+  });
+
+  testWidgets('Privacy policy is always accessible from settings', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const BedoonKalaamApp());
+    await tester.pump();
+
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pump();
+    final policyButton = find.text('سياسة الخصوصية');
+    await tester.ensureVisible(policyButton);
+    await tester.tap(policyButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('سياسة الخصوصية لتطبيق «بدون كلام»'), findsOneWidget);
+    expect(find.text('العربية'), findsOneWidget);
+    expect(find.text('English'), findsOneWidget);
+
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(find.text('Privacy Policy for Bedoon Kalaam'), findsOneWidget);
   });
 
   testWidgets('Settings scrolls on a short screen', (tester) async {

@@ -20,9 +20,10 @@ flutter test
 
 ## Maintain the movie and TV catalog
 
-The app bundles Arabic movie and series titles in `assets/data/movies.json` and
-`assets/data/series.json`. The current lists were imported from a third-party
-title database. Gameplay works offline and does not fetch titles from a service.
+The app bundles the project owner's Arabic movie and series title lists in
+`assets/data/movies.json` and `assets/data/series.json`. The catalog was
+compiled independently and works offline. Some prompts still need editorial
+review.
 
 Edit the JSON arrays directly when adding or removing prompts. Check that each
 entry is a real title in the correct category, is recognizable to players, and
@@ -32,9 +33,6 @@ the project checks before release.
 ## Before publishing
 
 Complete every item in this section before uploading a production build.
-Before publishing the imported catalog without source credit, confirm that the
-data provider permits this use, or replace the catalog with independently
-sourced titles. The current lack of credit is not evidence of permission.
 
 ### 1. Finalize the app identity and version
 
@@ -46,10 +44,10 @@ sourced titles. The current lack of credit is not evidence of permission.
 - Create matching apps in App Store Connect and Google Play Console.
 - Configure Apple signing, the distribution certificate, and provisioning
   profile in Xcode.
-- Configure Android release signing and keep the upload keystore and its
-  credentials backed up securely. Never commit keystore passwords.
-- Update `version` in `pubspec.yaml`. Flutter maps `1.0.0+1` to the public
-  version and build number/version code.
+- Configure Android release signing. Keep the upload keystore and its password
+  available for future updates. Never commit keystore passwords.
+- Confirm `version` in `pubspec.yaml` for the first submission. Flutter maps
+  `1.0.0+9` to the public version and build number/version code.
 
 App identifiers should be treated as permanent after release.
 
@@ -63,17 +61,30 @@ keyAlias=upload
 storeFile=/absolute/path/to/bedoon-kalaam-upload.jks
 ```
 
-The keystore and `key.properties` are intentionally ignored by Git. Back up
-both securely; losing the upload key complicates future Play Store updates.
+The keystore and `key.properties` are intentionally ignored by Git. The upload
+key can be reset through Play Console after Play App Signing enrollment, but
+losing it interrupts updates until that reset is complete.
 
 ### 2. Verify the AdMob configuration
 
 Production AdMob app IDs and banner/interstitial ad-unit IDs are configured
-for both iOS and Android. Debug builds continue to use Google's sample ad
-units so development activity cannot generate invalid production traffic.
+for both iOS and Android. Debug and profile builds always use Google's sample
+ad units. Release builds use production units by default; no source-code toggle
+is needed. To test a release build with sample ads, add:
+
+```bash
+flutter run --release --dart-define=USE_TEST_ADS=true
+```
+
+Omit `USE_TEST_ADS` (or set it to `false`) for store submission. The override
+cannot enable production ads in debug/profile builds.
 
 - Confirm that a release build loads live ads, but do not click your own live
   ads. Use registered test devices while testing.
+- Verify `https://asenousy.github.io/app-ads.txt` contains the publisher line
+  supplied by the AdMob account for this app. The developer website is
+  `https://asenousy.github.io/bedoon-kalaam/`; the root file belongs to the
+  separate `asenousy.github.io` repository.
 
 AdMob setup guide: https://developers.google.com/admob/flutter/quick-start
 
@@ -118,34 +129,59 @@ https://developer.apple.com/help/app-store-connect/manage-in-app-purchases/creat
 Google Play setup:
 https://developer.android.com/google/play/billing/one-time-products
 
-### 4. Secure and verify purchases
+### 4. Verify purchase and restore behavior
 
-The current implementation receives purchases from StoreKit/Google Play,
-completes them, and caches the ad-free entitlement locally. Before a
-large-scale production release, add server-side receipt/purchase-token
-verification so modified clients cannot unlock the entitlement and refunds or
-revocations can remove it correctly.
+The app uses Flutter's official `in_app_purchase` plugin with Apple's StoreKit
+and Google Play Billing for the one-time `remove_ads` purchase. It needs no app
+accounts, hosted service, signing-key setup, or additional purchase provider.
 
-- Verify Apple transactions with App Store Server APIs.
-- Verify Google purchase tokens with the Google Play Developer API.
-- Grant ad-free access only after the store confirms a completed purchase.
-- Acknowledge Google Play purchases within three days. The Flutter client
-  completes purchases, but server acknowledgement is more reliable.
-- Handle refunds, revocations, family/account changes, and delayed purchases.
-- Never store App Store or Google Play private credentials in the app.
+On iOS, a small native bridge reads StoreKit 2's `currentEntitlements` and grants
+access only for a `.verified` transaction for `remove_ads`. On Android, the app
+queries Play Billing through `queryPastPurchases` and accepts only purchases in
+the purchased state. Pending payments do not grant access. Successful purchases
+are finished only after ad-free access has been granted.
+
+Ownership is refreshed on launch and when the app resumes. A successful store
+snapshot that reports the product as unowned removes ad-free access. Network or
+store errors preserve previously cached ownership for offline use; they do not
+grant a new purchase. The existing `owns_remove_ads` preference remains supported
+so current buyers retain their offline access after upgrading.
+
+The Restore Purchases action synchronizes with the store; on iOS it explicitly
+calls `AppStore.sync()`. After reinstalling or changing devices, restore using
+the store account that bought the upgrade. Refund and account changes are reflected
+when the store synchronizes ownership and the app successfully refreshes it;
+updates are not delivered by realtime webhooks.
+
+This client-only approach has weaker tamper protection than server verification,
+particularly for Android and the local ownership cache. Test purchase, restore,
+pending payment, cancellation, refund, account changes, offline use, and failed
+transaction completion in the real store sandboxes on both platforms before
+release. Unit tests cannot establish that the store products are configured or
+that live store synchronization behaves correctly.
 
 Google purchase lifecycle:
 https://developer.android.com/google/play/billing/lifecycle/one-time
 
 ### 5. Complete privacy and advertising compliance
 
-- Publish a privacy policy at a public URL.
+- Review the bilingual policy in `docs/privacy-policy.md`, including the
+  support mailbox and data-retention statements. It is always available from
+  the app's Settings screen. Mirror the same policy into the separate
+  `asenousy.github.io` Pages repository and verify its public URL at
+  `https://asenousy.github.io/bedoon-kalaam/privacy-policy/` before entering
+  that URL in both store listings.
 - Complete Apple's App Privacy questionnaire and Google Play's Data Safety
-  form based on the app and advertising SDK behavior.
+  form based on the app and advertising SDK behavior. Review Google's published
+  [Android data categories](https://developers.google.com/admob/android/privacy/play-data-disclosure)
+  and [iOS data categories](https://developers.google.com/admob/ios/privacy/data-disclosure),
+  including approximate location from IP, identifiers, app/ad interactions,
+  and diagnostics. The final answers depend on the live AdMob configuration.
 - Review the Arabic App Tracking Transparency explanation in
   `ios/Runner/Info.plist` and confirm it accurately describes the use of IDFA.
-- Add Google's User Messaging Platform consent flow where legally required,
-  including EEA/UK consent and privacy-options access.
+- The app already uses Google's User Messaging Platform consent flow and shows
+  Privacy Options when required. Configure the consent message in AdMob and
+  test the flow in affected regions.
 - Configure AdMob privacy and messaging settings for the regions where the app
   will be available.
 - Verify child-directed treatment and age-rating settings. Do not mark the app
@@ -174,16 +210,21 @@ At minimum, verify on a real iPhone and a real Android phone:
 - Fresh install and first launch.
 - ATT and consent flows.
 - Banner placement on different screen sizes and orientations.
-- Interstitial timing: it should be eligible before every third suggestion and
-  should never block a suggestion when an ad is unavailable.
+- Interstitial timing: it should be eligible only after every third completed
+  round, when requesting the next title. Skipping during a round must not show
+  an ad or let the countdown run behind one.
 - Successful `remove_ads` purchase immediately hides banner and interstitial
   ads.
+- An existing buyer on a new device or reinstall should not see ads or an ATT
+  prompt while the first ownership check is pending.
 - Ad-free ownership survives app restart and reinstall through Restore
   Purchases.
 - Purchase cancellation, pending payment, offline use, and store errors.
 - Movie/series toggles, countdown, sound, vibration, email reporting, and
   Arabic right-to-left layout.
 
+Build store artifacts without `USE_TEST_ADS=true` or
+`SCREENSHOT_MODE=true`; the latter disables ads and purchasing for screenshots.
 Run final checks:
 
 ```bash

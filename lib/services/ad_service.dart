@@ -4,17 +4,25 @@ import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
-/// Central place for AdMob ad unit IDs and SDK initialization.
+/// Selects AdMob ad units without initializing the ads SDK.
 ///
-/// Test builds use Google's official sample ad units. Set
-/// [_useTestAdUnits] to false before publishing to the stores; the production
-/// IDs remain below so they cannot be lost during testing.
+/// Debug and profile builds always use Google's official sample ad units.
+/// Release builds use production units unless built with
+/// `--dart-define=USE_TEST_ADS=true` for release-mode QA.
 /// See: https://developers.google.com/admob/flutter/test-ads
-class AdService {
-  AdService._();
+@immutable
+class AdUnitConfiguration {
+  const AdUnitConfiguration({
+    required this.platform,
+    this.isReleaseMode = kReleaseMode,
+    this.forceTestAds = const bool.fromEnvironment('USE_TEST_ADS'),
+  });
 
-  // RELEASE CHECKLIST: Change this to false before a public store release.
-  static const bool _useTestAdUnits = true;
+  final TargetPlatform platform;
+  final bool isReleaseMode;
+  final bool forceTestAds;
+
+  bool get usesTestAdUnits => !isReleaseMode || forceTestAds;
 
   static const String _androidTestBannerId =
       'ca-app-pub-3940256099942544/9214589741';
@@ -33,6 +41,38 @@ class AdService {
       'ca-app-pub-2772217612632726/4160356374';
   static const String _iosProductionInterstitialId =
       'ca-app-pub-2772217612632726/4433864718';
+
+  String get bannerAdUnitId {
+    if (usesTestAdUnits) {
+      return platform == TargetPlatform.iOS
+          ? _iosTestBannerId
+          : _androidTestBannerId;
+    }
+
+    return platform == TargetPlatform.iOS
+        ? _iosProductionBannerId
+        : _androidProductionBannerId;
+  }
+
+  String get interstitialAdUnitId {
+    if (usesTestAdUnits) {
+      return platform == TargetPlatform.iOS
+          ? _iosTestInterstitialId
+          : _androidTestInterstitialId;
+    }
+
+    return platform == TargetPlatform.iOS
+        ? _iosProductionInterstitialId
+        : _androidProductionInterstitialId;
+  }
+}
+
+/// Central place for AdMob ad unit IDs and SDK initialization.
+class AdService {
+  AdService._();
+
+  static AdUnitConfiguration get _adUnits =>
+      AdUnitConfiguration(platform: defaultTargetPlatform);
 
   static bool _initialized = false;
   static bool _mobileAdsInitialized = false;
@@ -53,10 +93,16 @@ class AdService {
   static Future<void> initialize() async {
     if (_initialized) return;
     _initialized = true;
-
-    await _gatherConsent();
-    _canRequestAds = await ConsentInformation.instance.canRequestAds();
-    await _initializeMobileAdsIfAllowed();
+    try {
+      await _gatherConsent();
+      _canRequestAds = await ConsentInformation.instance.canRequestAds();
+      await _initializeMobileAdsIfAllowed();
+    } catch (_) {
+      // A temporary consent or SDK failure can be retried on foreground.
+      _initialized = false;
+      _canRequestAds = false;
+      rethrow;
+    }
   }
 
   static Future<void> _gatherConsent() async {
@@ -117,28 +163,8 @@ class AdService {
   }
 
   /// Adaptive banner ad unit ID for the current platform.
-  static String get bannerAdUnitId {
-    if (kDebugMode || _useTestAdUnits) {
-      return defaultTargetPlatform == TargetPlatform.iOS
-          ? _iosTestBannerId
-          : _androidTestBannerId;
-    }
-
-    return defaultTargetPlatform == TargetPlatform.iOS
-        ? _iosProductionBannerId
-        : _androidProductionBannerId;
-  }
+  static String get bannerAdUnitId => _adUnits.bannerAdUnitId;
 
   /// Interstitial ad unit ID for the current platform.
-  static String get interstitialAdUnitId {
-    if (kDebugMode || _useTestAdUnits) {
-      return defaultTargetPlatform == TargetPlatform.iOS
-          ? _iosTestInterstitialId
-          : _androidTestInterstitialId;
-    }
-
-    return defaultTargetPlatform == TargetPlatform.iOS
-        ? _iosProductionInterstitialId
-        : _androidProductionInterstitialId;
-  }
+  static String get interstitialAdUnitId => _adUnits.interstitialAdUnitId;
 }
