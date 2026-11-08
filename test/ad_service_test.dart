@@ -1,6 +1,7 @@
 import 'package:bedoon_kalaam/services/ad_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 void main() {
   const expectedUnits = {
@@ -81,5 +82,24 @@ void main() {
 
     expect(config.forceTestAds, const bool.fromEnvironment('USE_TEST_ADS'));
     expect(config.usesTestAdUnits, const bool.fromEnvironment('USE_TEST_ADS'));
+  });
+
+  test('every ad placement uses child-safe, non-personalized targeting', () {
+    final config = AdService.familyRequestConfiguration;
+    expect(
+      config.tagForChildDirectedTreatment,
+      TagForChildDirectedTreatment.yes,
+    );
+    expect(config.maxAdContentRating, MaxAdContentRating.g);
+    expect(config.tagForUnderAgeOfConsent, isNull);
+    expect(
+      AdService.consentParametersFor(isMinor: true).tagForUnderAgeOfConsent,
+      isTrue,
+    );
+    expect(
+      AdService.consentParametersFor(isMinor: false).tagForUnderAgeOfConsent,
+      isFalse,
+    );
+    expect(AdService.adRequest.nonPersonalizedAds, isTrue);
   });
 }

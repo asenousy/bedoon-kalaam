@@ -2,15 +2,24 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:bedoon_kalaam/main.dart';
 import 'package:bedoon_kalaam/models/item.dart';
 import 'package:bedoon_kalaam/screens/home_screen.dart';
+import 'package:bedoon_kalaam/services/audience_profile_store.dart';
+import 'package:bedoon_kalaam/services/demo_access_session.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({
+      AudienceProfileStore.profileKey: false,
+    });
+  });
+
   testWidgets('Home screen starts with Ready and hides Skip', (tester) async {
     await tester.pumpWidget(const BedoonKalaamApp());
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(find.text('هل أنت جاهز؟'), findsNothing);
     expect(find.byKey(const ValueKey('ready-button')), findsOneWidget);
@@ -27,9 +36,10 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: HomeScreen(
+          isMinor: false,
           initialItems: [
-            Item('أ', ItemCategory.movies),
-            Item('ب', ItemCategory.movies),
+            Item('علاء الدين', ItemCategory.movies),
+            Item('سندريلا', ItemCategory.movies),
           ],
         ),
       ),
@@ -57,7 +67,9 @@ void main() {
     expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
     expect(find.byIcon(Icons.skip_next_rounded), findsOneWidget);
     expect(find.text('2:00'), findsOneWidget);
-    final firstTitle = find.text('أ').evaluate().isNotEmpty ? 'أ' : 'ب';
+    final firstTitle = find.text('علاء الدين').evaluate().isNotEmpty
+        ? 'علاء الدين'
+        : 'سندريلا';
 
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('2:00'), findsOneWidget);
@@ -94,7 +106,8 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: HomeScreen(
-          initialItems: [Item('فيلم تجريبي', ItemCategory.movies)],
+          isMinor: false,
+          initialItems: [Item('علاء الدين', ItemCategory.movies)],
         ),
       ),
     );
@@ -119,20 +132,78 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(const BedoonKalaamApp());
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pump();
 
     expect(find.text('تطبيق بدون إعلانات'), findsOneWidget);
     expect(find.text('استعادة شراء سابق'), findsOneWidget);
+    expect(find.text('رمز العرض التوضيحي'), findsNothing);
+  });
+
+  testWidgets('review code previews ad-free mode without claiming a purchase', (
+    tester,
+  ) async {
+    final session = DemoAccessSession(reviewCode: 'ABC234DEF567GHI890JK');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HomeScreen(
+          isMinor: false,
+          initialItems: const [Item('علاء الدين', ItemCategory.movies)],
+          demoAccessSession: session,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('demo-mode-banner')), findsNothing);
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pump();
+    expect(find.text('رمز العرض التوضيحي'), findsOneWidget);
+
+    final codeInput = find.byKey(const ValueKey('demo-code-input'));
+    final activateButton = find.byKey(const ValueKey('demo-code-activate'));
+    await tester.ensureVisible(codeInput);
+    await tester.enterText(codeInput, 'INVALID');
+    await tester.ensureVisible(activateButton);
+    await tester.tap(activateButton);
+    await tester.pump();
+    expect(session.isActive, isFalse);
+    expect(
+      find.text('الرمز غير صحيح. تحقق منه وحاول مرة أخرى.'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(codeInput, 'abc234def567ghi890jk');
+    await tester.ensureVisible(activateButton);
+    await tester.tap(activateButton);
+    await tester.pump();
+    expect(session.isActive, isTrue);
+    expect(find.byKey(const ValueKey('demo-mode-banner')), findsOneWidget);
+    expect(find.text('عرض توضيحي: بدون إعلانات'), findsOneWidget);
+    expect(find.text('مؤقت لهذه الجلسة، وليس شراءً'), findsOneWidget);
+    expect(find.text('تطبيق بدون إعلانات'), findsNothing);
+    expect(find.text('تمت إزالة الإعلانات'), findsNothing);
+
+    final deactivateButton = find.byKey(const ValueKey('demo-code-deactivate'));
+    await tester.ensureVisible(deactivateButton);
+    await tester.tap(deactivateButton);
+    await tester.pump();
+    expect(session.isActive, isFalse);
+    expect(find.byKey(const ValueKey('demo-mode-banner')), findsNothing);
+    expect(find.byKey(const ValueKey('demo-code-input')), findsOneWidget);
+    expect(find.text('تطبيق بدون إعلانات'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    session.dispose();
   });
 
   testWidgets('Privacy policy is always accessible from settings', (
     tester,
   ) async {
     await tester.pumpWidget(const BedoonKalaamApp());
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pump();
@@ -155,17 +226,16 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     await tester.pumpWidget(const BedoonKalaamApp());
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pump();
 
     final settingsScrollView = find.byKey(
       const ValueKey('settings-scroll-view'),
     );
-    final scrollable = find.descendant(
-      of: settingsScrollView,
-      matching: find.byType(Scrollable),
-    );
+    final scrollable = find
+        .descendant(of: settingsScrollView, matching: find.byType(Scrollable))
+        .first;
 
     expect(scrollable, findsOneWidget);
     expect(tester.state<ScrollableState>(scrollable).position.pixels, 0);

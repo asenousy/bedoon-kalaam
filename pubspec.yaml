@@ -49,9 +49,6 @@ dependencies:
   # Google AdMob banner and interstitial ads.
   google_mobile_ads: ^9.0.0
 
-  # iOS App Tracking Transparency prompt, needed to request the IDFA and
-  # unlock personalized (higher-paying) ads on iOS 14.5+.
-  app_tracking_transparency: ^2.0.7
   in_app_purchase: ^3.3.0
   in_app_purchase_android: ^0.5.2
   in_app_purchase_platform_interface: ^1.4.1

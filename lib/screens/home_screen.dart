@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:vibration/vibration.dart';
@@ -13,7 +14,9 @@ import '../models/category_settings.dart';
 import '../models/item.dart';
 import '../services/ad_removal_service.dart';
 import '../services/ad_service.dart';
+import '../services/demo_access_session.dart';
 import '../widgets/adaptive_banner_ad.dart';
+import '../widgets/birth_month_year_form.dart';
 import '../widgets/category_icon.dart';
 import 'privacy_policy_screen.dart';
 
@@ -35,9 +38,16 @@ const _timerSoundCreditUrl =
 const _screenshotMode = bool.fromEnvironment('SCREENSHOT_MODE');
 
 class HomeScreen extends StatefulWidget {
+  final bool isMinor;
   final List<Item>? initialItems;
+  final DemoAccessSession? demoAccessSession;
 
-  const HomeScreen({super.key, this.initialItems});
+  const HomeScreen({
+    super.key,
+    required this.isMinor,
+    this.initialItems,
+    this.demoAccessSession,
+  });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -46,6 +56,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   List<Item> _allItems = [];
+  List<Item> _familyItems = [];
   Item? _item;
   int _timeLeft = 0;
   int _timerMinutes = 2;
@@ -55,6 +66,7 @@ class _HomeScreenState extends State<HomeScreen>
   bool _isInterstitialLoading = false;
   bool _isShowingInterstitial = false;
   bool _adInitializationStarted = false;
+  bool _adultOnlyCatalog = false;
   bool _resumeCountdownOnForeground = false;
   int _completedRoundsSinceInterstitial = 0;
   CategorySettings _categorySettings = const CategorySettings();
@@ -63,22 +75,38 @@ class _HomeScreenState extends State<HomeScreen>
   Timer? _countdownTimer;
   late final AnimationController _flashController;
   late final AdRemovalService _adRemovalService;
+  late final DemoAccessSession _demoAccessSession;
+  late final bool _ownsDemoAccessSession;
   final AudioPlayer _countdownBeepPlayer = AudioPlayer();
   final AudioPlayer _timeUpPlayer = AudioPlayer();
 
   bool get _shouldUseAds =>
-      _adRemovalService.isAdDecisionReady && !_adRemovalService.isAdFree;
+      _adRemovalService.isAdDecisionReady &&
+      !_adRemovalService.isAdFree &&
+      !_demoAccessSession.isActive;
+
+  List<Item> get _availableItems =>
+      widget.isMinor || !_adultOnlyCatalog ? _familyItems : _allItems;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _allItems = widget.initialItems ?? [];
+    if (widget.initialItems != null) {
+      _allItems = ItemRepository.forAudience(
+        widget.initialItems!,
+        isMinor: widget.isMinor,
+      );
+      _familyItems = ItemRepository.forAudience(_allItems, isMinor: true);
+    }
     _flashController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 450),
     );
     _adRemovalService = AdRemovalService()..addListener(_handleAdRemovalChange);
+    _ownsDemoAccessSession = widget.demoAccessSession == null;
+    _demoAccessSession = widget.demoAccessSession ?? DemoAccessSession();
+    _demoAccessSession.addListener(_handleAdRemovalChange);
     if (widget.initialItems == null) _loadItems();
     _adRemovalService.initialize();
   }
@@ -93,7 +121,7 @@ class _HomeScreenState extends State<HomeScreen>
     _adInitializationStarted = true;
 
     try {
-      await AdService.initialize();
+      await AdService.initialize(isMinor: widget.isMinor);
     } catch (error, stackTrace) {
       _adInitializationStarted = false;
       debugPrint('Unable to initialize ads: $error\n$stackTrace');
@@ -109,9 +137,12 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> _loadItems() async {
-    final items = await ItemRepository.loadAll();
+    final items = await ItemRepository.loadForAudience(isMinor: widget.isMinor);
     if (!mounted) return;
-    setState(() => _allItems = items);
+    setState(() {
+      _allItems = items;
+      _familyItems = ItemRepository.forAudience(items, isMinor: true);
+    });
   }
 
   @override
@@ -133,6 +164,11 @@ class _HomeScreenState extends State<HomeScreen>
         _countdownTimer?.cancel();
         _countdownTimer = null;
       }
+      if ((state == AppLifecycleState.hidden ||
+              state == AppLifecycleState.paused) &&
+          _adultOnlyCatalog) {
+        _setAdultOnlyCatalog(false);
+      }
     }
   }
 
@@ -144,6 +180,8 @@ class _HomeScreenState extends State<HomeScreen>
     _countdownBeepPlayer.dispose();
     _timeUpPlayer.dispose();
     _interstitialAd?.dispose();
+    _demoAccessSession.removeListener(_handleAdRemovalChange);
+    if (_ownsDemoAccessSession) _demoAccessSession.dispose();
     _adRemovalService
       ..removeListener(_handleAdRemovalChange)
       ..dispose();
@@ -153,21 +191,22 @@ class _HomeScreenState extends State<HomeScreen>
   void _handleAdRemovalChange() {
     if (!mounted) return;
 
-    if (_adRemovalService.isAdFree) {
+    if (_adRemovalService.isAdFree || _demoAccessSession.isActive) {
       _interstitialAd?.dispose();
       _interstitialAd = null;
-      _isInterstitialLoading = false;
     }
 
     setState(() {});
 
     if (_shouldUseAds) {
       unawaited(_initializeAds());
+      _loadInterstitialAd();
     }
   }
 
   void _loadInterstitialAd() {
-    if (!_adsSupported ||
+    if (widget.isMinor ||
+        !_adsSupported ||
         !_shouldUseAds ||
         _isInterstitialLoading ||
         _interstitialAd != null) {
@@ -177,7 +216,7 @@ class _HomeScreenState extends State<HomeScreen>
     _isInterstitialLoading = true;
     InterstitialAd.load(
       adUnitId: AdService.interstitialAdUnitId,
-      request: const AdRequest(),
+      request: AdService.adRequest,
       adLoadCallback: InterstitialAdLoadCallback(
         onAdLoaded: (ad) {
           _isInterstitialLoading = false;
@@ -267,7 +306,7 @@ class _HomeScreenState extends State<HomeScreen>
     _resumeCountdownOnForeground = false;
     setState(() => _showTimeUp = false);
 
-    final enabledItems = _allItems
+    final enabledItems = _availableItems
         .where((item) => _categorySettings.isEnabled(item.category))
         .toList();
 
@@ -297,6 +336,11 @@ class _HomeScreenState extends State<HomeScreen>
 
   void _handleSuggestionRequest() {
     if (_isShowingInterstitial) return;
+
+    if (widget.isMinor) {
+      _getRandomItem();
+      return;
+    }
 
     // A Skip during an active round must never interrupt play with an ad.
     // Time-up is the natural break before the next round starts.
@@ -348,6 +392,63 @@ class _HomeScreenState extends State<HomeScreen>
     setState(() {
       _categorySettings = _categorySettings.toggled(category);
     });
+  }
+
+  void _setAdultOnlyCatalog(bool enabled) {
+    if (widget.isMinor || _adultOnlyCatalog == enabled) return;
+    _stopTimeUpFeedback();
+    _countdownTimer?.cancel();
+    _countdownTimer = null;
+    _resumeCountdownOnForeground = false;
+    setState(() {
+      _adultOnlyCatalog = enabled;
+      _item = null;
+      _timeLeft = 0;
+      _showTimeUp = false;
+      _isWaitingToStart = false;
+    });
+  }
+
+  Future<void> _handleAdultOnlyCatalogChange(bool enabled) async {
+    if (widget.isMinor) return;
+    if (!enabled) {
+      _setAdultOnlyCatalog(false);
+      return;
+    }
+
+    final youngestIsMinor = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        scrollable: true,
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: BirthMonthYearForm(
+            keyPrefix: 'session-',
+            title: 'تأكيد المشاركين',
+            description:
+                'أدخل شهر وسنة ميلاد أصغر شخص سيشارك أو يشاهد الشاشة. لن نحفظ تاريخ الميلاد.',
+            onClassified: (isMinor) async {
+              Navigator.of(dialogContext).pop(isMinor);
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('إلغاء'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (youngestIsMinor == false) {
+      _setAdultOnlyCatalog(true);
+    } else if (youngestIsMinor == true) {
+      _showAlert(
+        'العناوين المناسبة للعائلة',
+        'سيستمر عرض العناوين المناسبة للعائلة لهذه الجلسة.',
+      );
+    }
   }
 
   void _adjustTimer(int deltaMinutes) {
@@ -404,16 +505,22 @@ class _HomeScreenState extends State<HomeScreen>
                 textAlign: TextAlign.right,
               ),
               const SizedBox(height: 10),
-              TextButton(
-                onPressed: () => launchUrl(
-                  Uri.parse(_timerSoundCreditUrl),
-                  mode: LaunchMode.externalApplication,
-                ),
-                child: const Text(
+              if (widget.isMinor)
+                const Text(
                   'مؤثر انتهاء الوقت: MLG Air Horn — CC BY 4.0',
                   textAlign: TextAlign.center,
+                )
+              else
+                TextButton(
+                  onPressed: () => launchUrl(
+                    Uri.parse(_timerSoundCreditUrl),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  child: const Text(
+                    'مؤثر انتهاء الوقت: MLG Air Horn — CC BY 4.0',
+                    textAlign: TextAlign.center,
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -476,7 +583,9 @@ class _HomeScreenState extends State<HomeScreen>
   Widget build(BuildContext context) {
     final canRequestSuggestion =
         !_isShowingInterstitial &&
-        _allItems.any((item) => _categorySettings.isEnabled(item.category));
+        _availableItems.any(
+          (item) => _categorySettings.isEnabled(item.category),
+        );
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -507,6 +616,11 @@ class _HomeScreenState extends State<HomeScreen>
                           ),
                       ],
                     ),
+                    if (_demoAccessSession.isActive &&
+                        !_adRemovalService.isAdFree) ...[
+                      const SizedBox(height: 8),
+                      const _DemoModeBanner(),
+                    ],
                     const SizedBox(height: 12),
                     Expanded(
                       child: Center(
@@ -574,17 +688,22 @@ class _HomeScreenState extends State<HomeScreen>
       ),
       bottomSheet: _showSettings
           ? _SettingsSheet(
+              isMinor: widget.isMinor,
+              adultOnlyCatalog: _adultOnlyCatalog,
+              onAdultOnlyCatalogChanged: _handleAdultOnlyCatalogChange,
               categorySettings: _categorySettings,
               onToggleCategory: _toggleCategory,
               timerMinutes: _timerMinutes,
               onAdjustTimer: _adjustTimer,
               adRemovalService: _adRemovalService,
-              onPrivacyOptions: AdService.privacyOptionsRequired
+              demoAccessSession: _demoAccessSession,
+              onPrivacyOptions:
+                  !widget.isMinor && AdService.privacyOptionsRequired
                   ? _handlePrivacyOptionsPress
                   : null,
               onPrivacyPolicy: _handlePrivacyPolicyPress,
               onAbout: _handleAboutPress,
-              onContactUs: _handleContactUsPress,
+              onContactUs: widget.isMinor ? null : _handleContactUsPress,
               onClose: () => setState(() => _showSettings = false),
             )
           : null,
@@ -609,6 +728,32 @@ class _SettingsIconButton extends StatelessWidget {
           Icons.settings_outlined,
           color: Color(0xFF4A90E2),
           size: 32,
+        ),
+      ),
+    );
+  }
+}
+
+class _DemoModeBanner extends StatelessWidget {
+  const _DemoModeBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const ValueKey('demo-mode-banner'),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF4FF),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFF8AB9EA)),
+      ),
+      child: const Text(
+        'وضع العرض التوضيحي: بدون إعلانات لهذه الجلسة',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: Color(0xFF245B93),
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -824,23 +969,31 @@ class _SkipButton extends StatelessWidget {
 }
 
 class _SettingsSheet extends StatelessWidget {
+  final bool isMinor;
+  final bool adultOnlyCatalog;
+  final ValueChanged<bool> onAdultOnlyCatalogChanged;
   final CategorySettings categorySettings;
   final ValueChanged<ItemCategory> onToggleCategory;
   final int timerMinutes;
   final ValueChanged<int> onAdjustTimer;
   final AdRemovalService adRemovalService;
+  final DemoAccessSession demoAccessSession;
   final VoidCallback? onPrivacyOptions;
   final VoidCallback onPrivacyPolicy;
   final VoidCallback onAbout;
-  final VoidCallback onContactUs;
+  final VoidCallback? onContactUs;
   final VoidCallback onClose;
 
   const _SettingsSheet({
+    required this.isMinor,
+    required this.adultOnlyCatalog,
+    required this.onAdultOnlyCatalogChanged,
     required this.categorySettings,
     required this.onToggleCategory,
     required this.timerMinutes,
     required this.onAdjustTimer,
     required this.adRemovalService,
+    required this.demoAccessSession,
     required this.onPrivacyOptions,
     required this.onPrivacyPolicy,
     required this.onAbout,
@@ -887,13 +1040,41 @@ class _SettingsSheet extends StatelessWidget {
                   enabled: categorySettings.series,
                   onTap: () => onToggleCategory(ItemCategory.series),
                 ),
+                if (!isMinor) ...[
+                  const SizedBox(height: 12),
+                  Material(
+                    color: Colors.transparent,
+                    child: SwitchListTile.adaptive(
+                      key: const ValueKey('adult-only-catalog-switch'),
+                      value: adultOnlyCatalog,
+                      onChanged: onAdultOnlyCatalogChanged,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                      title: const Text(
+                        'الكتالوج الكامل (للبالغين فقط)',
+                        textAlign: TextAlign.right,
+                      ),
+                      subtitle: const Text(
+                        'استخدمه فقط إذا لم يكن أطفال يشاركون أو يشاهدون الشاشة.',
+                        textAlign: TextAlign.right,
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 20),
                 _TimerSection(
                   timerMinutes: timerMinutes,
                   onAdjustTimer: onAdjustTimer,
                 ),
                 const SizedBox(height: 12),
-                _AdRemovalSection(service: adRemovalService),
+                if (!isMinor)
+                  _AdRemovalSection(
+                    service: adRemovalService,
+                    demoActive: demoAccessSession.isActive,
+                  ),
+                if (!isMinor && demoAccessSession.isConfigured) ...[
+                  const SizedBox(height: 12),
+                  _DemoAccessSection(session: demoAccessSession),
+                ],
                 if (onPrivacyOptions != null) ...[
                   const SizedBox(height: 12),
                   _PrivacyOptionsButton(onPressed: onPrivacyOptions!),
@@ -902,8 +1083,10 @@ class _SettingsSheet extends StatelessWidget {
                 _PrivacyPolicyButton(onPressed: onPrivacyPolicy),
                 const SizedBox(height: 12),
                 _AboutButton(onPressed: onAbout),
-                const SizedBox(height: 8),
-                _ContactButton(onPressed: onContactUs),
+                if (onContactUs != null) ...[
+                  const SizedBox(height: 8),
+                  _ContactButton(onPressed: onContactUs!),
+                ],
                 const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
@@ -1114,22 +1297,30 @@ class _StepperButton extends StatelessWidget {
 
 class _AdRemovalSection extends StatelessWidget {
   final AdRemovalService service;
+  final bool demoActive;
 
-  const _AdRemovalSection({required this.service});
+  const _AdRemovalSection({required this.service, required this.demoActive});
 
   @override
   Widget build(BuildContext context) {
     final product = service.product;
+    final previewing = demoActive && !service.isAdFree;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
       decoration: BoxDecoration(
-        color: service.isAdFree ? const Color(0xFFF1FBF5) : Colors.white,
+        color: service.isAdFree
+            ? const Color(0xFFF1FBF5)
+            : previewing
+            ? const Color(0xFFF5F9FF)
+            : Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: service.isAdFree
               ? const Color(0xFF8BD6A9)
+              : previewing
+              ? const Color(0xFFB9D8F5)
               : const Color(0xFFFFD6D6),
         ),
       ),
@@ -1145,16 +1336,22 @@ class _AdRemovalSection extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: service.isAdFree
                       ? const Color(0xFFDDF5E7)
+                      : previewing
+                      ? const Color(0xFFEAF4FF)
                       : const Color(0xFFFFEBEB),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   service.isAdFree
                       ? Icons.verified_outlined
+                      : previewing
+                      ? Icons.visibility_outlined
                       : Icons.block_outlined,
                   size: 22,
                   color: service.isAdFree
                       ? const Color(0xFF278C50)
+                      : previewing
+                      ? const Color(0xFF245B93)
                       : const Color(0xFFFF6B6B),
                 ),
               ),
@@ -1166,6 +1363,8 @@ class _AdRemovalSection extends StatelessWidget {
                     Text(
                       service.isAdFree
                           ? 'تمت إزالة الإعلانات'
+                          : previewing
+                          ? 'عرض توضيحي: بدون إعلانات'
                           : 'تطبيق بدون إعلانات',
                       textAlign: TextAlign.right,
                       style: TextStyle(
@@ -1173,15 +1372,21 @@ class _AdRemovalSection extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                         color: service.isAdFree
                             ? const Color(0xFF278C50)
+                            : previewing
+                            ? const Color(0xFF245B93)
                             : const Color(0xFF352A2A),
                       ),
                     ),
                     if (!service.isAdFree)
-                      const Text(
-                        'دفعة واحدة',
+                      Text(
+                        previewing
+                            ? 'مؤقت لهذه الجلسة، وليس شراءً'
+                            : 'دفعة واحدة',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF8B7777),
+                          color: previewing
+                              ? const Color(0xFF526477)
+                              : const Color(0xFF8B7777),
                         ),
                       ),
                   ],
@@ -1189,7 +1394,7 @@ class _AdRemovalSection extends StatelessWidget {
               ),
             ],
           ),
-          if (!service.isAdFree) ...[
+          if (!service.isAdFree && !previewing) ...[
             const SizedBox(height: 12),
             SizedBox(
               height: 42,
@@ -1249,6 +1454,120 @@ class _AdRemovalSection extends StatelessWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 12, color: Color(0xFF666666)),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DemoAccessSection extends StatefulWidget {
+  const _DemoAccessSection({required this.session});
+
+  final DemoAccessSession session;
+
+  @override
+  State<_DemoAccessSection> createState() => _DemoAccessSectionState();
+}
+
+class _DemoAccessSectionState extends State<_DemoAccessSection> {
+  final TextEditingController _codeController = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _codeController.dispose();
+    super.dispose();
+  }
+
+  void _activate() {
+    final accepted = widget.session.activate(_codeController.text);
+    if (!mounted) return;
+    setState(() {
+      _error = accepted ? null : 'الرمز غير صحيح. تحقق منه وحاول مرة أخرى.';
+      if (accepted) _codeController.clear();
+    });
+    if (accepted) FocusScope.of(context).unfocus();
+  }
+
+  void _deactivate() {
+    widget.session.deactivate();
+    setState(() => _error = null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final active = widget.session.isActive;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF5F9FF),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFB9D8F5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'رمز العرض التوضيحي',
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF245B93),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            active
+                ? 'وضع العرض بدون إعلانات مفعّل لهذه الجلسة فقط. لا يُسجّل عملية شراء ولا يغيّر ملكية إزالة الإعلانات.'
+                : 'أدخل رمز العرض لمراجعة تجربة اللعب بدون إعلانات خلال هذه الجلسة فقط. لا يتم تنفيذ عملية شراء.',
+            textAlign: TextAlign.right,
+            style: const TextStyle(
+              fontSize: 12,
+              color: Color(0xFF526477),
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (active)
+            OutlinedButton(
+              key: const ValueKey('demo-code-deactivate'),
+              onPressed: _deactivate,
+              child: const Text('إنهاء وضع العرض'),
+            )
+          else ...[
+            TextField(
+              key: const ValueKey('demo-code-input'),
+              controller: _codeController,
+              textDirection: TextDirection.ltr,
+              textCapitalization: TextCapitalization.characters,
+              textInputAction: TextInputAction.done,
+              autocorrect: false,
+              enableSuggestions: false,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
+                LengthLimitingTextInputFormatter(32),
+              ],
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+              onSubmitted: (_) => _activate(),
+              decoration: InputDecoration(
+                labelText: 'رمز العرض',
+                errorText: _error,
+                border: const OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 8),
+            FilledButton(
+              key: const ValueKey('demo-code-activate'),
+              onPressed: _activate,
+              child: const Text('تفعيل وضع العرض'),
+            ),
+          ],
         ],
       ),
     );

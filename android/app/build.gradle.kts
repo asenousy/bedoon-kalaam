@@ -1,4 +1,5 @@
 import java.io.FileInputStream
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -64,4 +65,32 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// A Play reviewer must be able to preview the optional ad-free purchase state.
+// Validate before any release task runs, including when a release is a dependency
+// of a broader Gradle task. The code itself stays out of source control.
+val appTaskPrefix = "${project.path}:"
+gradle.taskGraph.whenReady {
+    val buildsReleaseArtifact = allTasks.any { task ->
+        task.path.startsWith(appTaskPrefix) &&
+            task.name.endsWith("Release") &&
+            (task.name.startsWith("bundle") || task.name.startsWith("assemble"))
+    }
+    if (buildsReleaseArtifact) {
+        val reviewerCode = providers.gradleProperty("dart-defines").orNull
+            .orEmpty()
+            .split(',')
+            .mapNotNull { encoded ->
+                runCatching {
+                    String(Base64.getDecoder().decode(encoded), Charsets.UTF_8)
+                }.getOrNull()
+            }
+            .firstOrNull { it.startsWith("REVIEW_ACCESS_CODE=") }
+            ?.substringAfter('=')
+
+        check(reviewerCode?.matches(Regex("[A-Z0-9]{20,32}")) == true) {
+            "Android release builds require REVIEW_ACCESS_CODE (20-32 uppercase letters or digits) via --dart-define."
+        }
+    }
 }

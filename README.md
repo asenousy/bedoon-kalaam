@@ -177,16 +177,21 @@ https://developer.android.com/google/play/billing/lifecycle/one-time
   and [iOS data categories](https://developers.google.com/admob/ios/privacy/data-disclosure),
   including approximate location from IP, identifiers, app/ad interactions,
   and diagnostics. The final answers depend on the live AdMob configuration.
-- Review the Arabic App Tracking Transparency explanation in
-  `ios/Runner/Info.plist` and confirm it accurately describes the use of IDFA.
+- Verify the final Android manifest does not request advertising-ID or
+  AdServices profiling permissions. This child-inclusive build does not ask for
+  iOS tracking permission.
 - The app already uses Google's User Messaging Platform consent flow and shows
   Privacy Options when required. Configure the consent message in AdMob and
   test the flow in affected regions.
 - Configure AdMob privacy and messaging settings for the regions where the app
   will be available.
-- Verify child-directed treatment and age-rating settings. Do not mark the app
-  as child-directed unless the app and ad configuration meet the applicable
-  requirements.
+- Verify every banner and interstitial request remains child-directed,
+  non-personalized, and limited to G-rated ad content. Keep the AdMob account's
+  mediation and blocking controls consistent with Google Play's Families
+  policy.
+- Review the family-filtered title selection and neutral age screen before declaring
+  child age groups in Play Console. Select only age bands the text-based game
+  actually serves; 9–12 and older is the intended starting point.
 - Confirm all required iOS `SKAdNetworkItems` remain current for the installed
   Google Mobile Ads SDK.
 
@@ -208,15 +213,16 @@ UMP guide: https://developers.google.com/admob/flutter/privacy
 At minimum, verify on a real iPhone and a real Android phone:
 
 - Fresh install and first launch.
-- ATT and consent flows.
+- Neutral age-screen and consent flows, including a child profile on first
+  launch and a returning user.
 - Banner placement on different screen sizes and orientations.
-- Interstitial timing: it should be eligible only after every third completed
-  round, when requesting the next title. Skipping during a round must not show
+- Adult interstitial timing: it should be eligible only after every third completed
+  round, when requesting the next title. Child profiles must not show interstitials. Skipping during a round must not show
   an ad or let the countdown run behind one.
 - Successful `remove_ads` purchase immediately hides banner and interstitial
   ads.
-- An existing buyer on a new device or reinstall should not see ads or an ATT
-  prompt while the first ownership check is pending.
+- An existing buyer on a new device or reinstall should not see ads while the
+  first ownership check is pending.
 - Ad-free ownership survives app restart and reinstall through Restore
   Purchases.
 - Purchase cancellation, pending payment, offline use, and store errors.
@@ -225,13 +231,19 @@ At minimum, verify on a real iPhone and a real Android phone:
 
 Build store artifacts without `USE_TEST_ADS=true` or
 `SCREENSHOT_MODE=true`; the latter disables ads and purchasing for screenshots.
+The Settings screen accepts a private reviewer code to preview the ad-free
+experience for one app session without changing purchase ownership. Supply the
+20–32 character uppercase alphanumeric code as `REVIEW_ACCESS_CODE` when
+building a store release; Android release builds fail if it is missing. Keep
+the code out of version control and give it to reviewers in Play Console's
+app access instructions.
 Run final checks:
 
 ```bash
 flutter analyze lib test
 flutter test
 flutter build ipa --release
-flutter build appbundle --release
+flutter build appbundle --release --dart-define=REVIEW_ACCESS_CODE="$REVIEW_ACCESS_CODE"
 ```
 
 Install the exact release artifacts on test devices before submission. Upload

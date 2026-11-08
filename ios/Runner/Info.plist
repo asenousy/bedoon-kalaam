@@ -68,11 +68,6 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<!-- App Tracking Transparency: shown to the user before requesting the
-	     IDFA. Required by Apple whenever an app (or an SDK it includes, like
-	     AdMob) accesses the IDFA for tracking/ad personalization. -->
-	<key>NSUserTrackingUsageDescription</key>
-	<string>سيتم استخدام هذا التعريف لتقديم إعلانات أكثر ملاءمة لك.</string>
 	<!-- Production AdMob App ID for the iOS app. -->
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-2772217612632726~4104516055</string>

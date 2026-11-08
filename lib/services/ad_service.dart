@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
@@ -82,19 +81,34 @@ class AdService {
   static bool get canRequestAds => _canRequestAds;
   static bool get privacyOptionsRequired => _privacyOptionsRequired;
 
+  /// All users receive child-directed, general-audience ads. Set this before
+  /// initializing the ads SDK so even the first ad request is protected.
+  static RequestConfiguration get familyRequestConfiguration =>
+      RequestConfiguration(
+        tagForChildDirectedTreatment: TagForChildDirectedTreatment.yes,
+        maxAdContentRating: MaxAdContentRating.g,
+      );
+
+  /// UMP must not request consent from a minor. Adults can still receive a
+  /// regional consent form. UMP does not forward this flag to ad requests.
+  static ConsentRequestParameters consentParametersFor({required bool isMinor}) =>
+      ConsentRequestParameters(tagForUnderAgeOfConsent: isMinor);
+
+  /// The request shared by every ad placement. The global child-directed
+  /// configuration also disables interest-based and remarketing ads.
+  static const AdRequest adRequest = AdRequest(nonPersonalizedAds: true);
+
   /// Updates Google's consent information, displays a consent form when
-  /// required, requests App Tracking Transparency authorization on iOS, and
-  /// initializes the Mobile Ads SDK only when ads may be requested.
-  ///
-  /// ATT must be requested before the first ad request so the Mobile Ads SDK
-  /// can access the IDFA and serve personalized ads, which typically pay
-  /// more than non-personalized ads. On Android, or if the user declines,
-  /// ads still load fine as non-personalized.
-  static Future<void> initialize() async {
+  /// required, and initializes the Mobile Ads SDK only when ads may be
+  /// requested. All users receive the child/unknown-age treatment.
+  static Future<void> initialize({required bool isMinor}) async {
     if (_initialized) return;
     _initialized = true;
     try {
-      await _gatherConsent();
+      await MobileAds.instance.updateRequestConfiguration(
+        familyRequestConfiguration,
+      );
+      await _gatherConsent(isMinor: isMinor);
       _canRequestAds = await ConsentInformation.instance.canRequestAds();
       await _initializeMobileAdsIfAllowed();
     } catch (_) {
@@ -105,7 +119,7 @@ class AdService {
     }
   }
 
-  static Future<void> _gatherConsent() async {
+  static Future<void> _gatherConsent({required bool isMinor}) async {
     final completer = Completer<void>();
 
     void complete() {
@@ -113,7 +127,7 @@ class AdService {
     }
 
     ConsentInformation.instance.requestConsentInfoUpdate(
-      ConsentRequestParameters(),
+      consentParametersFor(isMinor: isMinor),
       () {
         ConsentForm.loadAndShowConsentFormIfRequired((_) => complete());
       },
@@ -145,21 +159,8 @@ class AdService {
   static Future<void> _initializeMobileAdsIfAllowed() async {
     if (!_canRequestAds || _mobileAdsInitialized) return;
 
-    await _requestTrackingAuthorizationIfNeeded();
     await MobileAds.instance.initialize();
     _mobileAdsInitialized = true;
-  }
-
-  static Future<void> _requestTrackingAuthorizationIfNeeded() async {
-    if (defaultTargetPlatform != TargetPlatform.iOS) return;
-
-    final status = await AppTrackingTransparency.trackingAuthorizationStatus;
-    if (status == TrackingStatus.notDetermined) {
-      // A brief delay lets the app's UI settle before the system dialog
-      // appears, which Apple recommends for a smoother first impression.
-      await Future.delayed(const Duration(milliseconds: 200));
-      await AppTrackingTransparency.requestTrackingAuthorization();
-    }
   }
 
   /// Adaptive banner ad unit ID for the current platform.
