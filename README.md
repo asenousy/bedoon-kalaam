@@ -178,7 +178,7 @@ https://developer.android.com/google/play/billing/lifecycle/one-time
   including approximate location from IP, identifiers, app/ad interactions,
   and diagnostics. The final answers depend on the live AdMob configuration.
 - Verify the final Android manifest does not request advertising-ID or
-  AdServices profiling permissions. This child-inclusive build does not ask for
+  AdServices profiling permissions. This Teen/13+ build does not ask for
   iOS tracking permission.
 - The app already uses Google's User Messaging Platform consent flow and shows
   Privacy Options when required. Configure the consent message in AdMob and
@@ -187,11 +187,10 @@ https://developer.android.com/google/play/billing/lifecycle/one-time
   will be available.
 - Verify every banner and interstitial request remains child-directed,
   non-personalized, and limited to G-rated ad content. Keep the AdMob account's
-  mediation and blocking controls consistent with Google Play's Families
-  policy.
+  mediation and blocking controls consistent with those ad restrictions.
 - Review the family-filtered title selection and neutral age screen before declaring
-  child age groups in Play Console. Select only age bands the text-based game
-  actually serves; 9–12 and older is the intended starting point.
+  target age groups in Play Console. The intended audience is 13–15, 16–17,
+  and 18+; do not select age groups under 13.
 - Confirm all required iOS `SKAdNetworkItems` remain current for the installed
   Google Mobile Ads SDK.
 
@@ -213,11 +212,11 @@ UMP guide: https://developers.google.com/admob/flutter/privacy
 At minimum, verify on a real iPhone and a real Android phone:
 
 - Fresh install and first launch.
-- Neutral age-screen and consent flows, including a child profile on first
+- Neutral age-screen and consent flows, including a minor profile on first
   launch and a returning user.
 - Banner placement on different screen sizes and orientations.
 - Adult interstitial timing: it should be eligible only after every third completed
-  round, when requesting the next title. Child profiles must not show interstitials. Skipping during a round must not show
+  round, when requesting the next title. Minor profiles must not show interstitials. Skipping during a round must not show
   an ad or let the countdown run behind one.
 - Successful `remove_ads` purchase immediately hides banner and interstitial
   ads.

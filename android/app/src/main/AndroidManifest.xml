@@ -5,7 +5,7 @@
     <!-- Required for Google Play one-time products and purchase restoration. -->
     <uses-permission android:name="com.android.vending.BILLING" />
     <!-- Do not expose advertising identifiers or profiling APIs in this
-         child-inclusive app, including permissions merged from the ads SDK. -->
+         Teen/13+ app, including permissions merged from the ads SDK. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove" />
