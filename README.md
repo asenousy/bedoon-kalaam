@@ -47,7 +47,7 @@ Complete every item in this section before uploading a production build.
 - Configure Android release signing. Keep the upload keystore and its password
   available for future updates. Never commit keystore passwords.
 - Confirm `version` in `pubspec.yaml` for the first submission. Flutter maps
-  `1.0.0+9` to the public version and build number/version code.
+  `1.0.0+10` to the public version and build number/version code.
 
 App identifiers should be treated as permanent after release.
 

@@ -82,21 +82,21 @@ void main() {
   });
 
   test(
-    'the family pool excludes exactly 51 reviewed prompts from both categories',
+    'the family pool excludes exactly 50 reviewed prompts from both categories',
     () async {
       final catalog = await ItemRepository.loadAll();
       final childPool = ItemRepository.forAudience(catalog, isMinor: true);
       final adultPool = ItemRepository.forAudience(catalog, isMinor: false);
 
-      expect(catalog.length, 11794);
+      expect(catalog.length, 11789);
       expect(adultPool.length, catalog.length);
       expect(ChildSafeTitles.excludedMovies.length, 36);
-      expect(ChildSafeTitles.excludedSeries.length, 15);
-      expect(childPool.length, 11743);
+      expect(ChildSafeTitles.excludedSeries.length, 14);
+      expect(childPool.length, 11739);
       expect(childPool.every(ChildSafeTitles.contains), isTrue);
       expect(
         childPool.where((item) => item.category == ItemCategory.movies).length,
-        7460,
+        7456,
       );
       expect(
         childPool.where((item) => item.category == ItemCategory.series).length,
