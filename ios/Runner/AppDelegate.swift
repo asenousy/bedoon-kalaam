@@ -1,4 +1,5 @@
 import Flutter
+import GoogleMobileAds
 import StoreKit
 import UIKit
 
@@ -8,6 +9,8 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // Keep the ads SDK from creating its publisher first-party identifier.
+    MobileAds.shared.requestConfiguration.setPublisherFirstPartyIDEnabled(false)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
