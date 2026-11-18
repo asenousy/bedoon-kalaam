@@ -49,7 +49,7 @@ The app contains ads. An optional one-time purchase removes them, and previous p
 - **Support URL:** https://asenousy.github.io/bedoon-kalaam/
 - **Privacy Policy URL:** https://asenousy.github.io/bedoon-kalaam/privacy-policy/
 - **Support email:** hanounasoft+bedoon-kalaam@hotmail.com
-- **In-app purchase:** `remove_ads` (non-consumable). The owner chose AED 7.99 as the target price. Confirm the matching Apple price point in App Store Connect and submit it with the first app version as required.
+- **In-app purchase:** `remove_ads` (non-consumable). A global price change was saved in App Store Connect on 18 November 2026: AED 7.99 in the UAE, with Apple-comparable prices elsewhere (US$1.99 in the United States at the time of the change). Apple may later adjust non-base-country prices for tax or exchange rates. Submit it with the first app version as required.
 
 Verify the public support and privacy pages contain the current policy before submitting the listing. The live pages may lag the local files in this repository.
 
@@ -59,4 +59,4 @@ The app requires no account. On first launch, enter a birth month and year to pr
 
 If the submitted build includes a `REVIEW_ACCESS_CODE`, add the actual code to these notes before submission. In an adult profile, open Settings, scroll to “رمز العرض التوضيحي” (Demo Code), enter the code, and tap “تفعيل وضع العرض” (Activate Demo). This previews the ad-free experience for the current session only; it does not make a purchase or change purchase ownership. Do not submit the placeholder or put the code in this repository.
 
-Provide current iPhone and iPad screenshots that show gameplay. The existing Google Play screenshots are not sized for App Store Connect, and the existing Remove Ads image is for in-app purchase review rather than the main listing. See [Apple's screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) and [screenshot review guidance](https://developer.apple.com/help/app-review/guideline-reference/2-3-3-screenshots/).
+Use the [prepared iPhone and iPad gameplay images](../store-assets/app-store/screenshots/README.md) for the public listing after checking them against the final signed build. The existing Google Play screenshots are not sized for App Store Connect, and the existing Remove Ads image is for in-app purchase review rather than the main listing. See [Apple's screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) and [screenshot review guidance](https://developer.apple.com/help/app-review/guideline-reference/2-3-3-screenshots/).
