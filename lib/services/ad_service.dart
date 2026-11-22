@@ -89,10 +89,11 @@ class AdService {
         maxAdContentRating: MaxAdContentRating.g,
       );
 
-  /// UMP must not request consent from a minor. Adults can still receive a
-  /// regional consent form. UMP does not forward this flag to ad requests.
-  static ConsentRequestParameters consentParametersFor({required bool isMinor}) =>
-      ConsentRequestParameters(tagForUnderAgeOfConsent: isMinor);
+  /// We no longer collect an age at launch, so UMP gets conservative
+  /// under-age treatment for every session. This flag is not forwarded to
+  /// ad requests; those separately receive child-directed treatment above.
+  static ConsentRequestParameters get conservativeConsentParameters =>
+      ConsentRequestParameters(tagForUnderAgeOfConsent: true);
 
   /// The request shared by every ad placement. The global child-directed
   /// configuration also disables interest-based and remarketing ads.
@@ -101,14 +102,14 @@ class AdService {
   /// Updates Google's consent information, displays a consent form when
   /// required, and initializes the Mobile Ads SDK only when ads may be
   /// requested. All users receive the child/unknown-age treatment.
-  static Future<void> initialize({required bool isMinor}) async {
+  static Future<void> initialize() async {
     if (_initialized) return;
     _initialized = true;
     try {
       await MobileAds.instance.updateRequestConfiguration(
         familyRequestConfiguration,
       );
-      await _gatherConsent(isMinor: isMinor);
+      await _gatherConsent();
       _canRequestAds = await ConsentInformation.instance.canRequestAds();
       await _initializeMobileAdsIfAllowed();
     } catch (_) {
@@ -119,7 +120,7 @@ class AdService {
     }
   }
 
-  static Future<void> _gatherConsent({required bool isMinor}) async {
+  static Future<void> _gatherConsent() async {
     final completer = Completer<void>();
 
     void complete() {
@@ -127,7 +128,7 @@ class AdService {
     }
 
     ConsentInformation.instance.requestConsentInfoUpdate(
-      consentParametersFor(isMinor: isMinor),
+      conservativeConsentParameters,
       () {
         ConsentForm.loadAndShowConsentFormIfRequired((_) => complete());
       },

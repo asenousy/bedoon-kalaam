@@ -14,6 +14,7 @@ import '../models/category_settings.dart';
 import '../models/item.dart';
 import '../services/ad_removal_service.dart';
 import '../services/ad_service.dart';
+import '../services/audience_classification.dart';
 import '../services/demo_access_session.dart';
 import '../widgets/adaptive_banner_ad.dart';
 import '../widgets/birth_month_year_form.dart';
@@ -38,16 +39,10 @@ const _timerSoundCreditUrl =
 const _screenshotMode = bool.fromEnvironment('SCREENSHOT_MODE');
 
 class HomeScreen extends StatefulWidget {
-  final bool isMinor;
   final List<Item>? initialItems;
   final DemoAccessSession? demoAccessSession;
 
-  const HomeScreen({
-    super.key,
-    required this.isMinor,
-    this.initialItems,
-    this.demoAccessSession,
-  });
+  const HomeScreen({super.key, this.initialItems, this.demoAccessSession});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -86,18 +81,15 @@ class _HomeScreenState extends State<HomeScreen>
       !_demoAccessSession.isActive;
 
   List<Item> get _availableItems =>
-      widget.isMinor || !_adultOnlyCatalog ? _familyItems : _allItems;
+      _adultOnlyCatalog ? _allItems : _familyItems;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     if (widget.initialItems != null) {
-      _allItems = ItemRepository.forAudience(
-        widget.initialItems!,
-        isMinor: widget.isMinor,
-      );
-      _familyItems = ItemRepository.forAudience(_allItems, isMinor: true);
+      _allItems = widget.initialItems!;
+      _familyItems = ItemRepository.forFamilyPlay(_allItems);
     }
     _flashController = AnimationController(
       vsync: this,
@@ -107,8 +99,17 @@ class _HomeScreenState extends State<HomeScreen>
     _ownsDemoAccessSession = widget.demoAccessSession == null;
     _demoAccessSession = widget.demoAccessSession ?? DemoAccessSession();
     _demoAccessSession.addListener(_handleAdRemovalChange);
+    unawaited(_clearLegacyAgeFlag());
     if (widget.initialItems == null) _loadItems();
     _adRemovalService.initialize();
+  }
+
+  Future<void> _clearLegacyAgeFlag() async {
+    try {
+      await LegacyAudienceProfile.clear();
+    } catch (error) {
+      debugPrint('Unable to clear legacy age classification: $error');
+    }
   }
 
   Future<void> _initializeAds() async {
@@ -121,7 +122,7 @@ class _HomeScreenState extends State<HomeScreen>
     _adInitializationStarted = true;
 
     try {
-      await AdService.initialize(isMinor: widget.isMinor);
+      await AdService.initialize();
     } catch (error, stackTrace) {
       _adInitializationStarted = false;
       debugPrint('Unable to initialize ads: $error\n$stackTrace');
@@ -137,11 +138,11 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> _loadItems() async {
-    final items = await ItemRepository.loadForAudience(isMinor: widget.isMinor);
+    final items = await ItemRepository.loadAll();
     if (!mounted) return;
     setState(() {
       _allItems = items;
-      _familyItems = ItemRepository.forAudience(items, isMinor: true);
+      _familyItems = ItemRepository.forFamilyPlay(items);
     });
   }
 
@@ -205,8 +206,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   void _loadInterstitialAd() {
-    if (widget.isMinor ||
-        !_adsSupported ||
+    if (!_adsSupported ||
         !_shouldUseAds ||
         _isInterstitialLoading ||
         _interstitialAd != null) {
@@ -337,11 +337,6 @@ class _HomeScreenState extends State<HomeScreen>
   void _handleSuggestionRequest() {
     if (_isShowingInterstitial) return;
 
-    if (widget.isMinor) {
-      _getRandomItem();
-      return;
-    }
-
     // A Skip during an active round must never interrupt play with an ad.
     // Time-up is the natural break before the next round starts.
     if (!_shouldUseAds || !_showTimeUp) {
@@ -395,7 +390,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   void _setAdultOnlyCatalog(bool enabled) {
-    if (widget.isMinor || _adultOnlyCatalog == enabled) return;
+    if (_adultOnlyCatalog == enabled) return;
     _stopTimeUpFeedback();
     _countdownTimer?.cancel();
     _countdownTimer = null;
@@ -410,7 +405,6 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> _handleAdultOnlyCatalogChange(bool enabled) async {
-    if (widget.isMinor) return;
     if (!enabled) {
       _setAdultOnlyCatalog(false);
       return;
@@ -505,22 +499,16 @@ class _HomeScreenState extends State<HomeScreen>
                 textAlign: TextAlign.right,
               ),
               const SizedBox(height: 10),
-              if (widget.isMinor)
-                const Text(
+              TextButton(
+                onPressed: () => launchUrl(
+                  Uri.parse(_timerSoundCreditUrl),
+                  mode: LaunchMode.externalApplication,
+                ),
+                child: const Text(
                   'مؤثر انتهاء الوقت: MLG Air Horn — CC BY 4.0',
                   textAlign: TextAlign.center,
-                )
-              else
-                TextButton(
-                  onPressed: () => launchUrl(
-                    Uri.parse(_timerSoundCreditUrl),
-                    mode: LaunchMode.externalApplication,
-                  ),
-                  child: const Text(
-                    'مؤثر انتهاء الوقت: MLG Air Horn — CC BY 4.0',
-                    textAlign: TextAlign.center,
-                  ),
                 ),
+              ),
             ],
           ),
         ),
@@ -688,7 +676,6 @@ class _HomeScreenState extends State<HomeScreen>
       ),
       bottomSheet: _showSettings
           ? _SettingsSheet(
-              isMinor: widget.isMinor,
               adultOnlyCatalog: _adultOnlyCatalog,
               onAdultOnlyCatalogChanged: _handleAdultOnlyCatalogChange,
               categorySettings: _categorySettings,
@@ -697,13 +684,12 @@ class _HomeScreenState extends State<HomeScreen>
               onAdjustTimer: _adjustTimer,
               adRemovalService: _adRemovalService,
               demoAccessSession: _demoAccessSession,
-              onPrivacyOptions:
-                  !widget.isMinor && AdService.privacyOptionsRequired
+              onPrivacyOptions: AdService.privacyOptionsRequired
                   ? _handlePrivacyOptionsPress
                   : null,
               onPrivacyPolicy: _handlePrivacyPolicyPress,
               onAbout: _handleAboutPress,
-              onContactUs: widget.isMinor ? null : _handleContactUsPress,
+              onContactUs: _handleContactUsPress,
               onClose: () => setState(() => _showSettings = false),
             )
           : null,
@@ -969,7 +955,6 @@ class _SkipButton extends StatelessWidget {
 }
 
 class _SettingsSheet extends StatelessWidget {
-  final bool isMinor;
   final bool adultOnlyCatalog;
   final ValueChanged<bool> onAdultOnlyCatalogChanged;
   final CategorySettings categorySettings;
@@ -985,7 +970,6 @@ class _SettingsSheet extends StatelessWidget {
   final VoidCallback onClose;
 
   const _SettingsSheet({
-    required this.isMinor,
     required this.adultOnlyCatalog,
     required this.onAdultOnlyCatalogChanged,
     required this.categorySettings,
@@ -1040,38 +1024,35 @@ class _SettingsSheet extends StatelessWidget {
                   enabled: categorySettings.series,
                   onTap: () => onToggleCategory(ItemCategory.series),
                 ),
-                if (!isMinor) ...[
-                  const SizedBox(height: 12),
-                  Material(
-                    color: Colors.transparent,
-                    child: SwitchListTile.adaptive(
-                      key: const ValueKey('adult-only-catalog-switch'),
-                      value: adultOnlyCatalog,
-                      onChanged: onAdultOnlyCatalogChanged,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                      title: const Text(
-                        'الكتالوج الكامل (للبالغين فقط)',
-                        textAlign: TextAlign.right,
-                      ),
-                      subtitle: const Text(
-                        'استخدمه فقط إذا لم يكن أطفال يشاركون أو يشاهدون الشاشة.',
-                        textAlign: TextAlign.right,
-                      ),
+                const SizedBox(height: 12),
+                Material(
+                  color: Colors.transparent,
+                  child: SwitchListTile.adaptive(
+                    key: const ValueKey('adult-only-catalog-switch'),
+                    value: adultOnlyCatalog,
+                    onChanged: onAdultOnlyCatalogChanged,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                    title: const Text(
+                      'الكتالوج الكامل (للبالغين فقط)',
+                      textAlign: TextAlign.right,
+                    ),
+                    subtitle: const Text(
+                      'استخدمه فقط إذا لم يكن أطفال يشاركون أو يشاهدون الشاشة.',
+                      textAlign: TextAlign.right,
                     ),
                   ),
-                ],
+                ),
                 const SizedBox(height: 20),
                 _TimerSection(
                   timerMinutes: timerMinutes,
                   onAdjustTimer: onAdjustTimer,
                 ),
                 const SizedBox(height: 12),
-                if (!isMinor)
-                  _AdRemovalSection(
-                    service: adRemovalService,
-                    demoActive: demoAccessSession.isActive,
-                  ),
-                if (!isMinor && demoAccessSession.isConfigured) ...[
+                _AdRemovalSection(
+                  service: adRemovalService,
+                  demoActive: demoAccessSession.isActive,
+                ),
+                if (demoAccessSession.isConfigured) ...[
                   const SizedBox(height: 12),
                   _DemoAccessSection(session: demoAccessSession),
                 ],

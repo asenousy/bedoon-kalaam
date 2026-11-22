@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'widgets/audience_gate.dart';
+import 'screens/home_screen.dart';
 
 void main() {
   runApp(const BedoonKalaamApp());
@@ -26,7 +26,7 @@ class BedoonKalaamApp extends StatelessWidget {
         useMaterial3: true,
         scaffoldBackgroundColor: Colors.white,
       ),
-      home: const AudienceGate(),
+      home: const HomeScreen(),
     );
   }
 }

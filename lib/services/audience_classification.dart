@@ -21,20 +21,14 @@ class AudienceClassification {
   }
 }
 
-/// Stores only the result of the neutral age screen, never a birth date.
-class AudienceProfileStore {
-  const AudienceProfileStore();
+/// Removes the age classification stored by versions with a startup age screen.
+class LegacyAudienceProfile {
+  LegacyAudienceProfile._();
 
   static const profileKey = 'audience_under_18';
 
-  Future<bool?> readIsMinor() async {
+  static Future<void> clear() async {
     final preferences = await SharedPreferences.getInstance();
-    return preferences.getBool(profileKey);
-  }
-
-  Future<void> saveIsMinor(bool isMinor) async {
-    final preferences = await SharedPreferences.getInstance();
-    final saved = await preferences.setBool(profileKey, isMinor);
-    if (!saved) throw StateError('Unable to save audience classification');
+    await preferences.remove(profileKey);
   }
 }

@@ -25,12 +25,7 @@ class ItemRepository {
     return _cache!;
   }
 
-  static Future<List<Item>> loadForAudience({required bool isMinor}) async {
-    return forAudience(await loadAll(), isMinor: isMinor);
-  }
-
-  static List<Item> forAudience(List<Item> items, {required bool isMinor}) {
-    if (!isMinor) return items;
+  static List<Item> forFamilyPlay(List<Item> items) {
     return items.where(ChildSafeTitles.contains).toList(growable: false);
   }
 

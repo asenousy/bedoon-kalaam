@@ -93,12 +93,8 @@ void main() {
     expect(config.maxAdContentRating, MaxAdContentRating.g);
     expect(config.tagForUnderAgeOfConsent, isNull);
     expect(
-      AdService.consentParametersFor(isMinor: true).tagForUnderAgeOfConsent,
+      AdService.conservativeConsentParameters.tagForUnderAgeOfConsent,
       isTrue,
-    );
-    expect(
-      AdService.consentParametersFor(isMinor: false).tagForUnderAgeOfConsent,
-      isFalse,
     );
     expect(AdService.adRequest.nonPersonalizedAds, isTrue);
   });

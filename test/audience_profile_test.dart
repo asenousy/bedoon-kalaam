@@ -1,7 +1,7 @@
 import 'package:bedoon_kalaam/data/child_safe_titles.dart';
 import 'package:bedoon_kalaam/data/item_repository.dart';
 import 'package:bedoon_kalaam/models/item.dart';
-import 'package:bedoon_kalaam/services/audience_profile_store.dart';
+import 'package:bedoon_kalaam/services/audience_classification.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -69,24 +69,25 @@ void main() {
     );
   });
 
-  test('only the derived minor flag is persisted', () async {
-    SharedPreferences.setMockInitialValues({});
-    const store = AudienceProfileStore();
+  test('legacy age flag is removed without touching purchase state', () async {
+    SharedPreferences.setMockInitialValues({
+      LegacyAudienceProfile.profileKey: true,
+      'owns_remove_ads': true,
+    });
 
-    expect(await store.readIsMinor(), isNull);
-    await store.saveIsMinor(true);
+    await LegacyAudienceProfile.clear();
 
     final preferences = await SharedPreferences.getInstance();
-    expect(preferences.getKeys(), {AudienceProfileStore.profileKey});
-    expect(await store.readIsMinor(), isTrue);
+    expect(preferences.containsKey(LegacyAudienceProfile.profileKey), isFalse);
+    expect(preferences.getBool('owns_remove_ads'), isTrue);
   });
 
   test(
     'the family pool excludes exactly 50 reviewed prompts from both categories',
     () async {
       final catalog = await ItemRepository.loadAll();
-      final childPool = ItemRepository.forAudience(catalog, isMinor: true);
-      final adultPool = ItemRepository.forAudience(catalog, isMinor: false);
+      final childPool = ItemRepository.forFamilyPlay(catalog);
+      final adultPool = catalog;
 
       expect(catalog.length, 11789);
       expect(adultPool.length, catalog.length);
@@ -134,10 +135,10 @@ void main() {
         expect(adultPool.contains(matches.single), isTrue);
       }
 
-      final injected = ItemRepository.forAudience(const [
+      final injected = ItemRepository.forFamilyPlay(const [
         Item('الحقيقة العارية', ItemCategory.movies),
         Item('بكار', ItemCategory.series),
-      ], isMinor: true);
+      ]);
       expect(injected.map((item) => item.title), ['بكار']);
     },
   );

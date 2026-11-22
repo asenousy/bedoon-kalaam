@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../services/audience_profile_store.dart';
+import '../services/audience_classification.dart';
 
-/// Neutral month/year entry shared by first launch and adult-only sessions.
+/// Neutral month/year entry for on-demand adult-only sessions.
 /// The values live only in widget state and are never passed to storage.
 class BirthMonthYearForm extends StatefulWidget {
   const BirthMonthYearForm({

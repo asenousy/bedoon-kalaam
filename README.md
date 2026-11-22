@@ -180,17 +180,18 @@ https://developer.android.com/google/play/billing/lifecycle/one-time
 - Verify the final Android manifest does not request advertising-ID or
   AdServices profiling permissions. This Teen/13+ build does not ask for
   iOS tracking permission.
-- The app already uses Google's User Messaging Platform consent flow and shows
-  Privacy Options when required. Configure the consent message in AdMob and
-  test the flow in affected regions.
+- The app checks Google's User Messaging Platform requirements and shows
+  Privacy Options when required. It requests under-age-of-consent treatment
+  because age is unknown; Google may suppress a consent form in that mode.
+  Configure AdMob privacy settings and test the flow in affected regions.
 - Configure AdMob privacy and messaging settings for the regions where the app
   will be available.
 - Verify every banner and interstitial request remains child-directed,
   non-personalized, and limited to G-rated ad content. Keep the AdMob account's
   mediation and blocking controls consistent with those ad restrictions.
-- Review the family-filtered title selection and neutral age screen before declaring
-  target age groups in Play Console. The intended audience is 13–15, 16–17,
-  and 18+; do not select age groups under 13.
+- Review the family-filtered title selection and the on-demand adult check
+  before declaring target age groups in Play Console. The intended audience is
+  13–15, 16–17, and 18+; do not select age groups under 13.
 - Confirm all required iOS `SKAdNetworkItems` remain current for the installed
   Google Mobile Ads SDK.
 
@@ -212,12 +213,16 @@ UMP guide: https://developers.google.com/admob/flutter/privacy
 At minimum, verify on a real iPhone and a real Android phone:
 
 - Fresh install and first launch.
-- Neutral age-screen and consent flows, including a minor profile on first
-  launch and a returning user.
+- Direct first launch into the family-filtered game, plus the adult-session
+  check only when the full catalog is selected in Settings. Confirm the
+  check's birth month/year is not stored and the full catalog resets when the
+  app leaves the foreground.
+- Under-age-of-consent ad treatment and regional Privacy Options behavior.
 - Banner placement on different screen sizes and orientations.
-- Adult interstitial timing: it should be eligible only after every third completed
-  round, when requesting the next title. Minor profiles must not show interstitials. Skipping during a round must not show
-  an ad or let the countdown run behind one.
+- Interstitial timing: it should be eligible only after every third completed
+  round, when requesting the next title. Skipping during a round must not show
+  an ad or let the countdown run behind one. All ads must retain the
+  child-directed, non-personalized, G-rated request configuration.
 - Successful `remove_ads` purchase immediately hides banner and interstitial
   ads.
 - An existing buyer on a new device or reinstall should not see ads while the

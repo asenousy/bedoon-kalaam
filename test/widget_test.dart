@@ -7,14 +7,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bedoon_kalaam/main.dart';
 import 'package:bedoon_kalaam/models/item.dart';
 import 'package:bedoon_kalaam/screens/home_screen.dart';
-import 'package:bedoon_kalaam/services/audience_profile_store.dart';
 import 'package:bedoon_kalaam/services/demo_access_session.dart';
 
 void main() {
   setUp(() {
-    SharedPreferences.setMockInitialValues({
-      AudienceProfileStore.profileKey: false,
-    });
+    SharedPreferences.setMockInitialValues({});
   });
 
   testWidgets('Home screen starts with Ready and hides Skip', (tester) async {
@@ -36,7 +33,6 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: HomeScreen(
-          isMinor: false,
           initialItems: [
             Item('علاء الدين', ItemCategory.movies),
             Item('سندريلا', ItemCategory.movies),
@@ -106,7 +102,6 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: HomeScreen(
-          isMinor: false,
           initialItems: [Item('علاء الدين', ItemCategory.movies)],
         ),
       ),
@@ -149,7 +144,6 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: HomeScreen(
-          isMinor: false,
           initialItems: const [Item('علاء الدين', ItemCategory.movies)],
           demoAccessSession: session,
         ),
