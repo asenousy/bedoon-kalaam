@@ -1,6 +1,6 @@
 # Bedoon Kalaam: App Store release status
 
-Status as of 19 November 2026, 9:53 AM GST: Apple accepted the [combined submission](https://appstoreconnect.apple.com/apps/6761558086/distribution/reviewsubmissions/details/5bb7f049-f6fa-4520-836d-9727bdff65ff) of iOS `com.asenousy.bedoonkalaam` version `1.0.0` (build `10`) and its first `remove_ads` in-app purchase. **Both items are Waiting for Review; the app is not yet published.** Submission ID: `5bb7f049-f6fa-4520-836d-9727bdff65ff`.
+Status as of 22 November 2026: Apple marked iOS `com.asenousy.bedoonkalaam` version `1.0.0` (build `10`) **Rejected under Guideline 2.1, Information Needed**. Apple requests a screen recording of the submitted build on a physical device running the latest OS, plus details about the app in App Review Information Notes. The `remove_ads` in-app purchase remains **Ready for Review** in the same [submission](https://appstoreconnect.apple.com/apps/6761558086/distribution/reviewsubmissions/details/5bb7f049-f6fa-4520-836d-9727bdff65ff). The app is not published. Submission ID: `5bb7f049-f6fa-4520-836d-9727bdff65ff`.
 
 ## Ready
 
@@ -12,12 +12,16 @@ Status as of 19 November 2026, 9:53 AM GST: Apple accepted the [combined submiss
 - [x] The [support page](https://asenousy.github.io/bedoon-kalaam/), [privacy policy](https://asenousy.github.io/bedoon-kalaam/privacy-policy/), and [data-deletion page](https://asenousy.github.io/bedoon-kalaam/data-deletion/) are live.
 - [x] Apple's published App Privacy label lists seven data types: coarse location, device ID, product interaction, advertising data, and crash, performance, and other diagnostics. Device ID remains disclosed as collected and linked for third-party advertising; the app-specific answer for cross-app tracking is **No**. The app requests child-treated, non-personalized ads and disables publisher first-party ID. Google's generic SDK privacy manifest still lists Device ID tracking as a capability, so an Apple follow-up is possible. [Apple's tracking definition](https://developer.apple.com/app-store/app-privacy-details/) · [Google's child-treatment behavior](https://support.google.com/admob/answer/6219315)
 - [x] `remove_ads` exists as a non-consumable, priced **AED 7.99 in the UAE** with Apple-calculated comparable prices elsewhere (currently **US$1.99** in the US). The updated, opaque [iPad review image](../store-assets/app-store/screenshots/ipad-iap-review-no-price.jpg) shows the purchase without the old US$0.99 price. Apple's scheduled 3 December 2026 automatic price changes affect Colombia and Türkiye, not the UAE.
-- [x] The purchase review screenshot and notes are saved. Build `10` is attached to app version `1.0.0`. App Store Connect shows the app version and `remove_ads` together as **Waiting for Review**.
+- [x] The purchase review screenshot and notes are saved. Build `10` is attached to app version `1.0.0`. Both items were submitted together on 19 November 2026.
+- [x] The expanded Guideline 2.1 answers about purpose, access, services, regions, and content rights are saved in App Review Information Notes. The Account Holder was invited to the internal TestFlight group for build `10` on 22 November 2026.
 
-## While Apple reviews
+## Before resubmitting
 
-- Watch the [review submission](https://appstoreconnect.apple.com/apps/6761558086/distribution/reviewsubmissions/details/5bb7f049-f6fa-4520-836d-9727bdff65ff) and the account email for Apple's decision or requests. The release option is automatic availability after approval.
-- If Apple asks about the privacy label, explain the app-specific non-personalized, child-treated AdMob requests and the disabled publisher first-party ID. Google's generic SDK privacy manifest lists Device ID tracking as a capability, so Apple may ask for clarification.
+1. Install **build 10** through the internal TestFlight invitation on a physical iPhone or iPad running the latest OS. Check launch, gameplay, Settings, and the Remove Ads sandbox purchase on that device. No device is currently connected to the Mac.
+2. Capture a screen recording that starts before launching the app and shows first-launch age entry, category and timer selection, a game round, Settings, and the Remove Ads/Restore area. Show a TestFlight sandbox purchase and the result if it works. The Account Holder plans to connect a device; QuickTime Player can record it from the Mac while they use the phone.
+3. Add the video to App Review Information **Attachment**, add the recording device and OS version to **Notes**, then choose **Update Review** and **Resubmit to App Review**. Follow Apple's [unresolved issues workflow](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/manage-a-submission-with-unresolved-issues). Do not claim the recording or purchase test succeeded before checking it.
+
+If Apple later asks about the privacy label, explain the app-specific non-personalized, child-treated AdMob requests and the disabled publisher first-party ID. Google's generic SDK privacy manifest lists Device ID tracking as a capability, so Apple may ask for clarification. The release option remains automatic availability after approval.
 
 ## After approval
 
