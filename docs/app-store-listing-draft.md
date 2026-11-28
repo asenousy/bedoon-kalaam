@@ -1,6 +1,6 @@
 # App Store Connect listing draft
 
-Draft for the iOS app `com.asenousy.bedoonkalaam`. The app interface and title prompts are in Arabic. Use the final App Store Connect age rating from Apple's questionnaire; this draft does not set one.
+Draft for the iOS app `com.asenousy.bedoonkalaam`. The app interface and title prompts are in Arabic. The intended audience includes children, but an all-ages (4+) App Store rating is pending Apple's questionnaire and review; this draft does not set one.
 
 Apple limits the localized app name and subtitle to 30 characters each, the description to 4,000 characters, and keywords to 100 bytes. Keywords are comma-separated. See [App information](https://developer.apple.com/help/app-store-connect/reference/app-information/app-and-compliance-information/) and [Platform version information](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/).
 
@@ -18,7 +18,7 @@ Apple limits the localized app name and subtitle to 30 characters each, the desc
 
 اختر الأفلام أو المسلسلات أو كليهما، واضبط مدة الجولة. احصل على عنوان عشوائي، وابدأ العد التنازلي عندما تكونون جاهزين، أو تخطَّ العنوان للحصول على آخر.
 
-تبدأ اللعبة مباشرةً بمجموعة العناوين المناسبة للعب العائلي. ويمكن للبالغين اختيار الكتالوج الكامل من الإعدادات عندما لا يشاركهم قاصرون أو يشاهدون الشاشة، بعد إدخال شهر وسنة ميلاد أصغر شخص في الجلسة.
+تبدأ اللعبة مباشرةً بكتالوج واحد من العناوين المختارة للعب العائلي. لا يطلب التطبيق إدخال العمر أو تاريخ الميلاد.
 
 العناوين محفوظة داخل التطبيق، ويمكن اللعب واستخدام المؤقت دون اتصال بالإنترنت. ينبهك التطبيق بالصوت، وبالاهتزاز إذا كان جهازك يدعمه، عند انتهاء الوقت.
 
@@ -38,7 +38,7 @@ Bedoon Kalaam is a group charades game for guessing Arabic movie and TV titles. 
 
 Choose movies, TV series, or both, and adjust the round timer. Draw a random title, start the countdown when you are ready, or skip to another title.
 
-The game opens directly with the family-play title selection. Adults can choose the full catalog in Settings when no minors are playing or watching, after entering the birth month and year of the youngest person in the session.
+The game opens directly with one catalog of titles selected for family play. It does not ask for an age or birth date.
 
 Titles are included with the app, so gameplay and the timer work offline. The app plays a sound when time is up and vibrates if your device supports it.
 
@@ -55,7 +55,7 @@ Verify the public support and privacy pages contain the current policy before su
 
 ## App Review notes draft
 
-The app requires no account and opens directly into the family-play catalog; there is no birth-date screen at launch. Choose a category and timer, tap Ready to draw a title, and tap Ready again to start the countdown. For the optional Remove Ads purchase and Restore Purchases, open Settings (gear icon). Remove Ads is a one-time non-consumable with product ID `remove_ads`; App Store purchase controls apply. To enable the full catalog, choose its switch in Settings and enter the birth month and year of the youngest person in the session. This answer is not stored. Gameplay and the title catalog work offline, but ads and the purchase need network and store access.
+The app requires no account and opens directly into its single family-play catalog. There is no age or birth-date screen. Choose a category and timer, tap Ready to draw a title, and tap Ready again to start the countdown. For the optional Remove Ads purchase and Restore Purchases, open Settings (gear icon). Remove Ads is a one-time non-consumable with product ID `remove_ads`; App Store purchase controls apply. Gameplay and the title catalog work offline, but ads and the purchase need network and store access.
 
 For Apple's Guideline 2.1 request, attach an unedited recording of the submitted build running on a physical iPhone with the latest iOS. Begin at the Home Screen, launch the app, show a normal round, Settings, and the Remove Ads sandbox purchase and result. Add the device model and iOS version to the final Notes before resubmitting.
 

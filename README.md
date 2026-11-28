@@ -46,8 +46,8 @@ Complete every item in this section before uploading a production build.
   profile in Xcode.
 - Configure Android release signing. Keep the upload keystore and its password
   available for future updates. Never commit keystore passwords.
-- Confirm `version` in `pubspec.yaml` for the first submission. Flutter maps
-  `1.0.0+10` to the public version and build number/version code.
+- Confirm `version` in `pubspec.yaml` for each submission. Flutter maps
+  `1.0.0+N` to public version 1.0.0 and build number/version code `N`.
 
 App identifiers should be treated as permanent after release.
 
@@ -178,8 +178,8 @@ https://developer.android.com/google/play/billing/lifecycle/one-time
   including approximate location from IP, identifiers, app/ad interactions,
   and diagnostics. The final answers depend on the live AdMob configuration.
 - Verify the final Android manifest does not request advertising-ID or
-  AdServices profiling permissions. This Teen/13+ build does not ask for
-  iOS tracking permission.
+  AdServices profiling permissions. The app does not ask for iOS tracking
+  permission.
 - The app checks Google's User Messaging Platform requirements and shows
   Privacy Options when required. It requests under-age-of-consent treatment
   because age is unknown; Google may suppress a consent form in that mode.
@@ -189,9 +189,10 @@ https://developer.android.com/google/play/billing/lifecycle/one-time
 - Verify every banner and interstitial request remains child-directed,
   non-personalized, and limited to G-rated ad content. Keep the AdMob account's
   mediation and blocking controls consistent with those ad restrictions.
-- Review the family-filtered title selection and the on-demand adult check
-  before declaring target age groups in Play Console. The intended audience is
-  13–15, 16–17, and 18+; do not select age groups under 13.
+- Review every bundled title for family play before declaring target age groups
+  in Play Console. The intended audience now includes children; complete the
+  Play Families requirements and age questionnaire before selecting younger
+  age groups or claiming an all-ages store rating.
 - Confirm all required iOS `SKAdNetworkItems` remain current for the installed
   Google Mobile Ads SDK.
 
@@ -213,10 +214,8 @@ UMP guide: https://developers.google.com/admob/flutter/privacy
 At minimum, verify on a real iPhone and a real Android phone:
 
 - Fresh install and first launch.
-- Direct first launch into the family-filtered game, plus the adult-session
-  check only when the full catalog is selected in Settings. Confirm the
-  check's birth month/year is not stored and the full catalog resets when the
-  app leaves the foreground.
+- Direct first launch into the single family-play catalog. Confirm there is
+  no age prompt or adult catalog setting in any game flow.
 - Under-age-of-consent ad treatment and regional Privacy Options behavior.
 - Banner placement on different screen sizes and orientations.
 - Interstitial timing: it should be eligible only after every third completed

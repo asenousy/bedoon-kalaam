@@ -6,13 +6,13 @@ permalink: /bedoon-kalaam/privacy-policy/
 
 # سياسة الخصوصية لتطبيق «بدون كلام»
 
-آخر تحديث: 22 نوفمبر 2026
+آخر تحديث: 28 نوفمبر 2026
 
 توضح هذه السياسة كيفية التعامل مع المعلومات عند استخدام تطبيق «بدون كلام» على iOS أو Android. للتواصل بشأن الخصوصية أو طلب حذف رسالة سبق أن أرسلتها لنا، راسلنا على [hanounasoft+bedoon-kalaam@hotmail.com](mailto:hanounasoft+bedoon-kalaam@hotmail.com).
 
 ## اللعب والبيانات المحفوظة على الجهاز
 
-لا يتطلب التطبيق إنشاء حساب أو إدخال تاريخ ميلاد عند فتحه. تبدأ اللعبة بمجموعة العناوين المناسبة للعب العائلي، مع استبعاد مجموعة صغيرة من الكتالوج الكامل. إذا اختار مستخدم بالغ الكتالوج الكامل، نطلب شهر وسنة ميلاد أصغر شخص يشارك أو يشاهد الشاشة للتحقق من أن الجلسة للبالغين فقط. نستخدم الإجابة لهذه الجلسة ولا نحفظ شهر الميلاد أو سنته أو نتيجة التحقق. يحذف التطبيق عند فتحه إشارة «دون 18 عامًا» المحلية التي ربما حفظها إصدار أقدم. عناوين الأفلام والمسلسلات مضمنة في التطبيق، وتعمل لعبة التخمين والمؤقت على الجهاز. لا نرسل اختيارات العناوين أو نشاط جولات اللعب إلى خادم خاص بنا. يحفظ التطبيق على جهازك حالة ميزة إزالة الإعلانات كي تبقى متاحة عند عدم الاتصال بالإنترنت. قد تتضمن نسخ الجهاز الاحتياطية أو عمليات نقل البيانات هذه الحالة وفق إعدادات نظام التشغيل. يزيل حذف التطبيق نسخته المحلية على الجهاز، لكن قد تبقى نسخة في النسخ الاحتياطية إلى أن تُحذف أو تنتهي صلاحيتها وفق إعدادات النظام. يمكنك استخدام خيار «استعادة المشتريات» لاسترجاع الميزة من حساب المتجر.
+لا يتطلب التطبيق إنشاء حساب أو إدخال العمر أو تاريخ الميلاد. تبدأ اللعبة مباشرةً بكتالوج واحد من العناوين المختارة للعب مع العائلة والأطفال. لا يوجد وضع للبالغين أو كتالوج إضافي. يحذف التطبيق عند فتحه إشارة «دون 18 عامًا» المحلية التي ربما حفظها إصدار أقدم. عناوين الأفلام والمسلسلات مضمنة في التطبيق، وتعمل لعبة التخمين والمؤقت على الجهاز. لا نرسل اختيارات العناوين أو نشاط جولات اللعب إلى خادم خاص بنا. يحفظ التطبيق على جهازك حالة ميزة إزالة الإعلانات كي تبقى متاحة عند عدم الاتصال بالإنترنت. قد تتضمن نسخ الجهاز الاحتياطية أو عمليات نقل البيانات هذه الحالة وفق إعدادات نظام التشغيل. يزيل حذف التطبيق نسخته المحلية على الجهاز، لكن قد تبقى نسخة في النسخ الاحتياطية إلى أن تُحذف أو تنتهي صلاحيتها وفق إعدادات النظام. يمكنك استخدام خيار «استعادة المشتريات» لاسترجاع الميزة من حساب المتجر.
 
 ## الإعلانات والخصوصية
 
@@ -20,11 +20,13 @@ permalink: /bedoon-kalaam/privacy-policy/
 
 يتحقق التطبيق من ملكية ميزة إزالة الإعلانات عند بدء التشغيل قبل تهيئة أدوات الإعلانات، ويتحقق من متطلبات الخصوصية لدى Google قبل طلبها. قد لا تعرض Google نموذج موافقة عند تطبيق معاملة من هم دون سن الموافقة. يظهر خيار «خيارات الخصوصية» في إعدادات التطبيق إذا أفادت Google بأنه مطلوب. قد تظهر إعلانات البانر والإعلانات البينية للمستخدمين الذين لم يشتروا إزالة الإعلانات؛ وتُعرض الإعلانات البينية بعد جولات مكتملة، بحسب توفر الإعلان. إزالة الإعلانات توقف طلب وعرض كلا النوعين. إذا اشتريت الميزة خلال جلسة بدأت قبل الشراء، فقد تبقى أدوات الإعلانات التي تهيأت بالفعل نشطة حتى تغلق التطبيق.
 
+يمكنك الإبلاغ عن إعلان غير مناسب من الإعدادات. يفتح التطبيق برنامج البريد على جهازك لتكتب البلاغ وترسله بنفسك.
+
 لمزيد من المعلومات عن معالجة Google للبيانات، راجع [سياسة خصوصية Google](https://policies.google.com/privacy).
 
 ## المشتريات
 
-تتوفر عملية شراء «إزالة الإعلانات» الاختيارية في إعدادات التطبيق المصنف لعمر 13 عامًا فأكثر، وتتم هي واستعادتها عبر Apple App Store أو Google Play وفق ضوابط الشراء الخاصة بحساب المتجر والأسرة. يعالج المتجر الدفع وسجل الشراء، ويتحقق التطبيق من حالة ملكية المنتج عبر خدمات المتجر. لا نتلقى رقم بطاقتك أو بيانات الدفع الكاملة. تخضع بيانات المتجر أيضًا لـ[سياسة خصوصية Apple](https://www.apple.com/legal/privacy/) أو [سياسة خصوصية Google](https://policies.google.com/privacy)، بحسب الجهاز.
+تتوفر عملية شراء «إزالة الإعلانات» الاختيارية في إعدادات التطبيق، وتتم هي واستعادتها عبر Apple App Store أو Google Play وفق ضوابط الشراء الخاصة بحساب المتجر والأسرة. يعالج المتجر الدفع وسجل الشراء، ويتحقق التطبيق من حالة ملكية المنتج عبر خدمات المتجر. لا نتلقى رقم بطاقتك أو بيانات الدفع الكاملة. تخضع بيانات المتجر أيضًا لـ[سياسة خصوصية Apple](https://www.apple.com/legal/privacy/) أو [سياسة خصوصية Google](https://policies.google.com/privacy)، بحسب الجهاز.
 
 ## التواصل معنا
 
@@ -44,13 +46,13 @@ permalink: /bedoon-kalaam/privacy-policy/
 
 # Privacy Policy for Bedoon Kalaam
 
-Last updated: 22 November 2026
+Last updated: 28 November 2026
 
 This policy explains how information is handled when you use Bedoon Kalaam on iOS or Android. For privacy questions or to request deletion of a message you sent us, email [hanounasoft+bedoon-kalaam@hotmail.com](mailto:hanounasoft+bedoon-kalaam@hotmail.com).
 
 ## Gameplay and on-device data
 
-The app does not require an account or a birth date at launch. It opens with the family-play title selection, excluding a small set from the full catalog. If an adult chooses the full catalog, we ask for the birth month and year of the youngest person playing or watching the screen to confirm that the session is for adults only. We use the answer for that session and do not store the birth month, birth year, or result of that check. On launch, the app removes the local under-18 flag that an older version may have saved. Movie and TV titles are bundled with the app, and gameplay and the timer run on your device. We do not send title selections or round activity to a server operated by us. The app stores your Remove Ads status on your device so the feature remains available offline. Device backups or transfers may include this status, depending on your operating-system settings. Uninstalling the app removes its on-device copy, but a backup may retain another copy until you delete that backup or it expires under your system settings. You can use Restore Purchases to recover the feature through your store account.
+The app does not require an account, age, or birth date. It opens directly with one catalog of titles selected for family play, including children. There is no adult mode or additional catalog. On launch, the app removes the local under-18 flag that an older version may have saved. Movie and TV titles are bundled with the app, and gameplay and the timer run on your device. We do not send title selections or round activity to a server operated by us. The app stores your Remove Ads status on your device so the feature remains available offline. Device backups or transfers may include this status, depending on your operating-system settings. Uninstalling the app removes its on-device copy, but a backup may retain another copy until you delete that backup or it expires under your system settings. You can use Restore Purchases to recover the feature through your store account.
 
 ## Ads and privacy choices
 
@@ -58,11 +60,13 @@ The app displays Google AdMob ads to users who have not purchased Remove Ads. It
 
 On launch, the app checks Remove Ads ownership before initializing ads tools and checks Google's privacy requirements before requesting ads. Google may not display a consent form with under-age-of-consent treatment. Privacy Options appears in Settings if Google reports that it is required. Banner and interstitial ads may appear for users without Remove Ads; interstitials can appear after completed rounds when an ad is available. Remove Ads stops requests and display for both. If you buy the feature during a session that started before the purchase, ads tools already initialized may remain active until you close the app.
 
+You can report an inappropriate ad from Settings. The app opens your device's email app so you can write and send the report yourself.
+
 For more information about Google's handling of data, see the [Google Privacy Policy](https://policies.google.com/privacy).
 
 ## Purchases
 
-The optional Remove Ads purchase is available in Settings in this 13+ app. Apple App Store or Google Play handles its purchase and restoration under the store account's and family's purchase controls. The store processes payment and purchase history, and the app checks product ownership through the store's services. We do not receive your card number or full payment details. Store data is also subject to [Apple's Privacy Policy](https://www.apple.com/legal/privacy/) or [Google's Privacy Policy](https://policies.google.com/privacy), depending on your device.
+The optional Remove Ads purchase is available in Settings. Apple App Store or Google Play handles its purchase and restoration under the store account's and family's purchase controls. The store processes payment and purchase history, and the app checks product ownership through the store's services. We do not receive your card number or full payment details. Store data is also subject to [Apple's Privacy Policy](https://www.apple.com/legal/privacy/) or [Google's Privacy Policy](https://policies.google.com/privacy), depending on your device.
 
 ## Contacting us
 

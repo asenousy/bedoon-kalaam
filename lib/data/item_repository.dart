@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../models/item.dart';
-import 'child_safe_titles.dart';
 
 /// Loads the movies and series word banks from the bundled JSON assets.
 class ItemRepository {
@@ -23,10 +22,6 @@ class ItemRepository {
 
     _cache = [...movies, ...series];
     return _cache!;
-  }
-
-  static List<Item> forFamilyPlay(List<Item> items) {
-    return items.where(ChildSafeTitles.contains).toList(growable: false);
   }
 
   static Future<List<Item>> _loadCategory(

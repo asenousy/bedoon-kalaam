@@ -14,10 +14,9 @@ import '../models/category_settings.dart';
 import '../models/item.dart';
 import '../services/ad_removal_service.dart';
 import '../services/ad_service.dart';
-import '../services/audience_classification.dart';
+import '../services/legacy_age_flag.dart';
 import '../services/demo_access_session.dart';
 import '../widgets/adaptive_banner_ad.dart';
-import '../widgets/birth_month_year_form.dart';
 import '../widgets/category_icon.dart';
 import 'privacy_policy_screen.dart';
 
@@ -33,7 +32,7 @@ bool get _adsSupported =>
 const _timerMinMinutes = 1;
 const _timerStepMinutes = 1;
 const _completedRoundsPerInterstitial = 3;
-const _bugReportEmail = 'hanounasoft+bedoon-kalaam@hotmail.com';
+const _supportEmail = 'hanounasoft+bedoon-kalaam@hotmail.com';
 const _timerSoundCreditUrl =
     'https://www.freesoundslibrary.com/mlg-air-horn-sound-effect/';
 const _screenshotMode = bool.fromEnvironment('SCREENSHOT_MODE');
@@ -50,8 +49,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  List<Item> _allItems = [];
-  List<Item> _familyItems = [];
+  List<Item> _items = [];
   Item? _item;
   int _timeLeft = 0;
   int _timerMinutes = 2;
@@ -61,7 +59,6 @@ class _HomeScreenState extends State<HomeScreen>
   bool _isInterstitialLoading = false;
   bool _isShowingInterstitial = false;
   bool _adInitializationStarted = false;
-  bool _adultOnlyCatalog = false;
   bool _resumeCountdownOnForeground = false;
   int _completedRoundsSinceInterstitial = 0;
   CategorySettings _categorySettings = const CategorySettings();
@@ -80,16 +77,12 @@ class _HomeScreenState extends State<HomeScreen>
       !_adRemovalService.isAdFree &&
       !_demoAccessSession.isActive;
 
-  List<Item> get _availableItems =>
-      _adultOnlyCatalog ? _allItems : _familyItems;
-
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     if (widget.initialItems != null) {
-      _allItems = widget.initialItems!;
-      _familyItems = ItemRepository.forFamilyPlay(_allItems);
+      _items = widget.initialItems!;
     }
     _flashController = AnimationController(
       vsync: this,
@@ -106,7 +99,7 @@ class _HomeScreenState extends State<HomeScreen>
 
   Future<void> _clearLegacyAgeFlag() async {
     try {
-      await LegacyAudienceProfile.clear();
+      await LegacyAgeFlag.clear();
     } catch (error) {
       debugPrint('Unable to clear legacy age classification: $error');
     }
@@ -141,8 +134,7 @@ class _HomeScreenState extends State<HomeScreen>
     final items = await ItemRepository.loadAll();
     if (!mounted) return;
     setState(() {
-      _allItems = items;
-      _familyItems = ItemRepository.forFamilyPlay(items);
+      _items = items;
     });
   }
 
@@ -164,11 +156,6 @@ class _HomeScreenState extends State<HomeScreen>
         _resumeCountdownOnForeground = true;
         _countdownTimer?.cancel();
         _countdownTimer = null;
-      }
-      if ((state == AppLifecycleState.hidden ||
-              state == AppLifecycleState.paused) &&
-          _adultOnlyCatalog) {
-        _setAdultOnlyCatalog(false);
       }
     }
   }
@@ -306,7 +293,7 @@ class _HomeScreenState extends State<HomeScreen>
     _resumeCountdownOnForeground = false;
     setState(() => _showTimeUp = false);
 
-    final enabledItems = _availableItems
+    final enabledItems = _items
         .where((item) => _categorySettings.isEnabled(item.category))
         .toList();
 
@@ -389,62 +376,6 @@ class _HomeScreenState extends State<HomeScreen>
     });
   }
 
-  void _setAdultOnlyCatalog(bool enabled) {
-    if (_adultOnlyCatalog == enabled) return;
-    _stopTimeUpFeedback();
-    _countdownTimer?.cancel();
-    _countdownTimer = null;
-    _resumeCountdownOnForeground = false;
-    setState(() {
-      _adultOnlyCatalog = enabled;
-      _item = null;
-      _timeLeft = 0;
-      _showTimeUp = false;
-      _isWaitingToStart = false;
-    });
-  }
-
-  Future<void> _handleAdultOnlyCatalogChange(bool enabled) async {
-    if (!enabled) {
-      _setAdultOnlyCatalog(false);
-      return;
-    }
-
-    final youngestIsMinor = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        scrollable: true,
-        content: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 400),
-          child: BirthMonthYearForm(
-            keyPrefix: 'session-',
-            title: 'تأكيد المشاركين',
-            description:
-                'أدخل شهر وسنة ميلاد أصغر شخص سيشارك أو يشاهد الشاشة. لن نحفظ تاريخ الميلاد.',
-            onClassified: (isMinor) async {
-              Navigator.of(dialogContext).pop(isMinor);
-            },
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('إلغاء'),
-          ),
-        ],
-      ),
-    );
-    if (!mounted) return;
-    if (youngestIsMinor == false) {
-      _setAdultOnlyCatalog(true);
-    } else if (youngestIsMinor == true) {
-      _showAlert(
-        'العناوين المناسبة للعائلة',
-        'سيستمر عرض العناوين المناسبة للعائلة لهذه الجلسة.',
-      );
-    }
-  }
-
   void _adjustTimer(int deltaMinutes) {
     setState(() {
       final next = max(_timerMinMinutes, _timerMinutes + deltaMinutes);
@@ -461,28 +392,56 @@ class _HomeScreenState extends State<HomeScreen>
     return '$mins:${secs.toString().padLeft(2, '0')}';
   }
 
-  Future<void> _handleContactUsPress() async {
-    final subject = Uri.encodeComponent('Bedoon Kalaam bug report');
-    final uri = Uri.parse('mailto:$_bugReportEmail?subject=$subject');
+  Future<void> _handleContactUsPress() =>
+      _openSupportEmail('Bedoon Kalaam bug report');
+
+  Future<void> _handleReportAdPress() => _openSupportEmail(
+    'Bedoon Kalaam inappropriate ad report',
+    body: 'يرجى وصف الإعلان ووقت ظهوره، وإرفاق لقطة شاشة إن أمكن.',
+  );
+
+  Future<void> _openSupportEmail(String subjectText, {String? body}) async {
+    final subject = Uri.encodeComponent(subjectText);
+    final bodyQuery = body == null ? '' : '&body=${Uri.encodeComponent(body)}';
+    final uri = Uri.parse('mailto:$_supportEmail?subject=$subject$bodyQuery');
 
     try {
       final launched = await launchUrl(uri);
       if (launched && mounted) {
         setState(() => _showSettings = false);
       } else if (mounted) {
-        _showAlert(
-          'تعذر فتح البريد الإلكتروني',
-          'تأكد من وجود تطبيق بريد إلكتروني على الجهاز.',
-        );
+        _showSupportEmailFallback();
       }
     } catch (_) {
       if (mounted) {
-        _showAlert(
-          'تعذر فتح البريد الإلكتروني',
-          'تأكد من وجود تطبيق بريد إلكتروني على الجهاز.',
-        );
+        _showSupportEmailFallback();
       }
     }
+  }
+
+  void _showSupportEmailFallback() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('تعذر فتح البريد الإلكتروني'),
+        content: const Text(
+          'يمكنك إرسال بلاغك إلى $_supportEmail من تطبيق البريد الذي تفضله.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await Clipboard.setData(const ClipboardData(text: _supportEmail));
+              if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+            },
+            child: const Text('نسخ العنوان'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('حسناً'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _handleAboutPress() {
@@ -571,9 +530,7 @@ class _HomeScreenState extends State<HomeScreen>
   Widget build(BuildContext context) {
     final canRequestSuggestion =
         !_isShowingInterstitial &&
-        _availableItems.any(
-          (item) => _categorySettings.isEnabled(item.category),
-        );
+        _items.any((item) => _categorySettings.isEnabled(item.category));
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -676,8 +633,6 @@ class _HomeScreenState extends State<HomeScreen>
       ),
       bottomSheet: _showSettings
           ? _SettingsSheet(
-              adultOnlyCatalog: _adultOnlyCatalog,
-              onAdultOnlyCatalogChanged: _handleAdultOnlyCatalogChange,
               categorySettings: _categorySettings,
               onToggleCategory: _toggleCategory,
               timerMinutes: _timerMinutes,
@@ -689,6 +644,7 @@ class _HomeScreenState extends State<HomeScreen>
                   : null,
               onPrivacyPolicy: _handlePrivacyPolicyPress,
               onAbout: _handleAboutPress,
+              onReportAd: _handleReportAdPress,
               onContactUs: _handleContactUsPress,
               onClose: () => setState(() => _showSettings = false),
             )
@@ -955,8 +911,6 @@ class _SkipButton extends StatelessWidget {
 }
 
 class _SettingsSheet extends StatelessWidget {
-  final bool adultOnlyCatalog;
-  final ValueChanged<bool> onAdultOnlyCatalogChanged;
   final CategorySettings categorySettings;
   final ValueChanged<ItemCategory> onToggleCategory;
   final int timerMinutes;
@@ -966,12 +920,11 @@ class _SettingsSheet extends StatelessWidget {
   final VoidCallback? onPrivacyOptions;
   final VoidCallback onPrivacyPolicy;
   final VoidCallback onAbout;
+  final VoidCallback onReportAd;
   final VoidCallback? onContactUs;
   final VoidCallback onClose;
 
   const _SettingsSheet({
-    required this.adultOnlyCatalog,
-    required this.onAdultOnlyCatalogChanged,
     required this.categorySettings,
     required this.onToggleCategory,
     required this.timerMinutes,
@@ -981,6 +934,7 @@ class _SettingsSheet extends StatelessWidget {
     required this.onPrivacyOptions,
     required this.onPrivacyPolicy,
     required this.onAbout,
+    required this.onReportAd,
     required this.onContactUs,
     required this.onClose,
   });
@@ -1024,24 +978,6 @@ class _SettingsSheet extends StatelessWidget {
                   enabled: categorySettings.series,
                   onTap: () => onToggleCategory(ItemCategory.series),
                 ),
-                const SizedBox(height: 12),
-                Material(
-                  color: Colors.transparent,
-                  child: SwitchListTile.adaptive(
-                    key: const ValueKey('adult-only-catalog-switch'),
-                    value: adultOnlyCatalog,
-                    onChanged: onAdultOnlyCatalogChanged,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                    title: const Text(
-                      'الكتالوج الكامل (للبالغين فقط)',
-                      textAlign: TextAlign.right,
-                    ),
-                    subtitle: const Text(
-                      'استخدمه فقط إذا لم يكن أطفال يشاركون أو يشاهدون الشاشة.',
-                      textAlign: TextAlign.right,
-                    ),
-                  ),
-                ),
                 const SizedBox(height: 20),
                 _TimerSection(
                   timerMinutes: timerMinutes,
@@ -1064,9 +1000,20 @@ class _SettingsSheet extends StatelessWidget {
                 _PrivacyPolicyButton(onPressed: onPrivacyPolicy),
                 const SizedBox(height: 12),
                 _AboutButton(onPressed: onAbout),
+                const SizedBox(height: 8),
+                _SupportButton(
+                  key: const ValueKey('report-inappropriate-ad'),
+                  onPressed: onReportAd,
+                  icon: Icons.flag_outlined,
+                  label: 'الإبلاغ عن إعلان غير مناسب',
+                ),
                 if (onContactUs != null) ...[
                   const SizedBox(height: 8),
-                  _ContactButton(onPressed: onContactUs!),
+                  _SupportButton(
+                    onPressed: onContactUs!,
+                    icon: Icons.bug_report_outlined,
+                    label: 'الإبلاغ عن مشكلة',
+                  ),
                 ],
                 const SizedBox(height: 20),
                 SizedBox(
@@ -1621,10 +1568,17 @@ class _AboutButton extends StatelessWidget {
   }
 }
 
-class _ContactButton extends StatelessWidget {
+class _SupportButton extends StatelessWidget {
   final VoidCallback onPressed;
+  final IconData icon;
+  final String label;
 
-  const _ContactButton({required this.onPressed});
+  const _SupportButton({
+    super.key,
+    required this.onPressed,
+    required this.icon,
+    required this.label,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1640,21 +1594,20 @@ class _ContactButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(999),
             border: Border.all(color: const Color(0xFFD7E4FF)),
           ),
-          child: const Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.bug_report_outlined,
-                size: 18,
-                color: Color(0xFF4A90E2),
-              ),
-              SizedBox(width: 8),
-              Text(
-                'الإبلاغ عن مشكلة',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF4A90E2),
+              Icon(icon, size: 18, color: const Color(0xFF4A90E2)),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF4A90E2),
+                  ),
                 ),
               ),
             ],
