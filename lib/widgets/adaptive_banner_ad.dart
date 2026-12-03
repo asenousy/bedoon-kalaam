@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
@@ -15,51 +17,101 @@ class AdaptiveBannerAd extends StatefulWidget {
 }
 
 class _AdaptiveBannerAdState extends State<AdaptiveBannerAd> {
+  static const int _maxRetryStep = 3;
+
   BannerAd? _bannerAd;
+  BannerAd? _loadingAd;
+  Timer? _retryTimer;
   bool _isLoading = false;
+  int _retryStep = 0;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _loadAd();
+    unawaited(_loadAd());
   }
 
   Future<void> _loadAd() async {
-    if (_isLoading || _bannerAd != null) return;
+    if (!mounted ||
+        !AdService.canRequestAds ||
+        _isLoading ||
+        _bannerAd != null ||
+        _retryTimer != null) {
+      return;
+    }
     _isLoading = true;
 
-    final width = MediaQuery.sizeOf(context).width.truncate();
-    final size = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width);
+    try {
+      final width = MediaQuery.sizeOf(context).width.truncate();
+      final size = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width);
 
-    if (size == null || !mounted) {
+      if (!mounted) return;
+      if (size == null) {
+        _scheduleRetry();
+        return;
+      }
+
+      final bannerAd = BannerAd(
+        adUnitId: AdService.bannerAdUnitId,
+        request: AdService.adRequest,
+        size: size,
+        listener: BannerAdListener(
+          onAdLoaded: (ad) {
+            if (!identical(_loadingAd, ad)) return;
+            _loadingAd = null;
+            _isLoading = false;
+            if (!mounted || !AdService.canRequestAds) {
+              ad.dispose();
+              return;
+            }
+            _retryStep = 0;
+            setState(() => _bannerAd = ad as BannerAd);
+          },
+          onAdFailedToLoad: (ad, error) {
+            if (!identical(_loadingAd, ad)) return;
+            _loadingAd = null;
+            _isLoading = false;
+            ad.dispose();
+            debugPrint('Banner ad failed to load: $error');
+            _scheduleRetry();
+          },
+        ),
+      );
+
+      _loadingAd = bannerAd;
+      await bannerAd.load();
+    } catch (error) {
+      final loadingAd = _loadingAd;
+      _loadingAd = null;
       _isLoading = false;
+      loadingAd?.dispose();
+      debugPrint('Unable to load banner ad: $error');
+      _scheduleRetry();
+    }
+  }
+
+  void _scheduleRetry() {
+    _isLoading = false;
+    if (!mounted ||
+        !AdService.canRequestAds ||
+        _bannerAd != null ||
+        _retryTimer != null) {
       return;
     }
 
-    final bannerAd = BannerAd(
-      adUnitId: AdService.bannerAdUnitId,
-      request: AdService.adRequest,
-      size: size,
-      listener: BannerAdListener(
-        onAdLoaded: (ad) {
-          if (!mounted) {
-            ad.dispose();
-            return;
-          }
-          setState(() => _bannerAd = ad as BannerAd);
-        },
-        onAdFailedToLoad: (ad, error) {
-          ad.dispose();
-          _isLoading = false;
-        },
-      ),
-    );
-
-    await bannerAd.load();
+    // Retry after 30, 60, 120, then at most 240 seconds between requests.
+    final delay = Duration(seconds: 30 * (1 << _retryStep));
+    if (_retryStep < _maxRetryStep) _retryStep++;
+    _retryTimer = Timer(delay, () {
+      _retryTimer = null;
+      if (mounted) unawaited(_loadAd());
+    });
   }
 
   @override
   void dispose() {
+    _retryTimer?.cancel();
+    _loadingAd?.dispose();
     _bannerAd?.dispose();
     super.dispose();
   }

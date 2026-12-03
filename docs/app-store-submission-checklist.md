@@ -1,6 +1,6 @@
 # Bedoon Kalaam: App Store release status
 
-Status as of 28 November 2026: iOS `com.asenousy.bedoonkalaam` version `1.0.0` build `12` and its `remove_ads` in-app purchase were **resubmitted to App Review** after Apple's Guideline 2.1 information request. [App Store Connect shows Waiting for Review for both items](https://appstoreconnect.apple.com/apps/6761558086/distribution/reviewsubmissions/details/5bb7f049-f6fa-4520-836d-9727bdff65ff). The requested physical-device recording and detailed App Review Notes are attached. Build `12` has one screened family-play catalog and no age prompt or adult mode. The global rating is **4+**; Brazil shows **12+** because the app contains advertising. **The app is not published yet.** Submission ID: `5bb7f049-f6fa-4520-836d-9727bdff65ff`.
+Status as of 3 December 2026: [iOS version `1.0.0` is public](https://apps.apple.com/app/id6761558086), but AdMob reported **60 requests and 0 impressions** over the preceding seven days. The iOS AdMob app was **Requires review / Limited ad serving**. Its public App Store listing was linked to the existing AdMob app on 3 December; AdMob now says **Verify app to lift limit** because the public listing has no Developer Website link. The matching [`app-ads.txt`](https://asenousy.github.io/app-ads.txt) is already at the website root. Apple version `1.0.1` has the Marketing URL set to `https://asenousy.github.io/bedoon-kalaam/`, and build `13` with banner-load retry was uploaded on 3 December and is processing. The update has not yet been submitted to App Review.
 
 ## Ready
 
@@ -24,7 +24,10 @@ Status as of 28 November 2026: iOS `com.asenousy.bedoonkalaam` version `1.0.0` b
 
 If Apple later asks about the privacy label, explain the app-specific non-personalized, child-treated AdMob requests and the disabled publisher first-party ID. Google's generic SDK privacy manifest lists Device ID tracking as a capability, so Apple may ask for clarification. The release option remains automatic availability after approval.
 
-## After approval
+## Next steps for AdMob serving
 
-- Once the App Store listing is public, link that listing to the iOS app in AdMob and wait for AdMob's app review. Ad serving is currently limited while AdMob lists the app as requiring review.
-- Confirm that the app and `remove_ads` become available in the App Store after Apple approval. There is no Google Play 12-tester gate for this Apple submission.
+- [x] Link the [public App Store listing](https://apps.apple.com/app/id6761558086) to the existing iOS AdMob app, ID `4104516055`. The app-store ID `6761558086` is now shown in AdMob.
+- [x] Confirm that [`app-ads.txt`](https://asenousy.github.io/app-ads.txt) contains `google.com, pub-2772217612632726, DIRECT, f08c47fec0942fa0` and is served at the hostname root.
+- [ ] Wait for build `13` to finish processing, attach it to Apple version `1.0.1`, and submit the update for review. The Marketing URL and Arabic What's New text are saved on that version.
+- [ ] After Apple releases `1.0.1`, confirm its public App Store page shows **Developer Website**. Then use AdMob **Verify app → Check for updates** and wait for its readiness review to reach **Ready**. Google may need time to crawl the updated listing and site.
+- [ ] Test ad delivery on a device without an active Remove Ads entitlement. If AdMob is **Ready** but requests still have no impressions, use a registered test device and Ad Inspector to distinguish no request from no fill. Do not click live ads during testing.
