@@ -1,6 +1,6 @@
 # Bedoon Kalaam: App Store release status
 
-Status as of 4 December 2026: [iOS version `1.0.1` is public](https://apps.apple.com/app/id6761558086) and its App Store page now shows **Developer Website** linking to `https://asenousy.github.io/bedoon-kalaam/`. The matching [`app-ads.txt`](https://asenousy.github.io/app-ads.txt) is accessible at that hostname's root and includes the required publisher line. I ran AdMob **Check for updates** on 4 December. AdMob still reports that it cannot find a developer website in the App Store listing, and the iOS app remains **Requires review / Limited ad serving**. This appears to be a listing-detection delay; [Google advises](https://support.google.com/admob/answer/9675354) waiting at least 24 hours for app-ads.txt status to update and up to a week after a store-listing update before seeking further help. Ads are not yet confirmed to be serving.
+Status as of 5 December 2026: [iOS version `1.0.1` is public](https://apps.apple.com/app/id6761558086), its App Store page shows **Developer Website**, and its [`app-ads.txt`](https://asenousy.github.io/app-ads.txt) contains the required publisher line. AdMob now confirms **successfully verified** for the iOS app. The app list shows **Getting ready / Review in progress / Limited ad serving** while Google completes its readiness review. AdMob says this typically takes two to three days, though it can take longer. Ads are not yet confirmed to be serving.
 
 ## Ready
 
@@ -30,5 +30,6 @@ If Apple later asks about the privacy label, explain the app-specific non-person
 - [x] Confirm that [`app-ads.txt`](https://asenousy.github.io/app-ads.txt) contains `google.com, pub-2772217612632726, DIRECT, f08c47fec0942fa0` and is served at the hostname root.
 - [x] Build `13` (`1.0.1+13`) passed all 59 Flutter tests and `flutter analyze --no-pub`, was signed and uploaded, then attached to Apple version `1.0.1`. The Marketing URL, Arabic What's New text, and App Review notes were saved. [Version `1.0.1` is live](https://apps.apple.com/app/id6761558086).
 - [x] Confirm the public App Store page shows **Developer Website**, and run AdMob **Verify app → Check for updates** on 4 December. The immediate recheck still says the developer website is missing, although the link is visible on Apple's public page.
-- [ ] Recheck AdMob after it has had time to detect the new App Store listing. Wait for app verification and the readiness review to reach **Ready**. If the same mismatch persists for a week, seek AdMob support with the public listing and `app-ads.txt` URLs.
+- [x] Recheck AdMob on 5 December. App verification succeeded, and AdMob started its readiness review.
+- [ ] Wait for the iOS app approval status to reach **Ready**. AdMob currently shows **Getting ready / Review in progress / Limited ad serving**.
 - [ ] Test ad delivery on a device without an active Remove Ads entitlement. If AdMob is **Ready** but requests still have no impressions, use a registered test device and Ad Inspector to distinguish no request from no fill. Do not click live ads during testing.
