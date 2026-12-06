@@ -1,6 +1,6 @@
 # Bedoon Kalaam: App Store release status
 
-Status as of 5 December 2026: [iOS version `1.0.1` is public](https://apps.apple.com/app/id6761558086), its App Store page shows **Developer Website**, and its [`app-ads.txt`](https://asenousy.github.io/app-ads.txt) contains the required publisher line. AdMob now confirms **successfully verified** for the iOS app. The app list shows **Getting ready / Review in progress / Limited ad serving** while Google completes its readiness review. AdMob says this typically takes two to three days, though it can take longer. Ads are not yet confirmed to be serving.
+Status as of 6 December 2026: [iOS version `1.0.1` is public](https://apps.apple.com/app/id6761558086), its App Store page shows **Developer Website**, and its [`app-ads.txt`](https://asenousy.github.io/app-ads.txt) contains the required publisher line. AdMob has verified the iOS app and now shows **Ready / Ad serving enabled**. Its iOS app overview reports **590 requests, 19 impressions, and an 8.47% match rate** for the last seven days, versus zero impressions in the previous seven days. Estimated earnings for that period are about **AED 0.02**. Ads are serving in aggregate; delivery on the previously affected device still needs checking.
 
 ## Ready
 
@@ -31,5 +31,5 @@ If Apple later asks about the privacy label, explain the app-specific non-person
 - [x] Build `13` (`1.0.1+13`) passed all 59 Flutter tests and `flutter analyze --no-pub`, was signed and uploaded, then attached to Apple version `1.0.1`. The Marketing URL, Arabic What's New text, and App Review notes were saved. [Version `1.0.1` is live](https://apps.apple.com/app/id6761558086).
 - [x] Confirm the public App Store page shows **Developer Website**, and run AdMob **Verify app → Check for updates** on 4 December. The immediate recheck still says the developer website is missing, although the link is visible on Apple's public page.
 - [x] Recheck AdMob on 5 December. App verification succeeded, and AdMob started its readiness review.
-- [ ] Wait for the iOS app approval status to reach **Ready**. AdMob currently shows **Getting ready / Review in progress / Limited ad serving**.
-- [ ] Test ad delivery on a device without an active Remove Ads entitlement. If AdMob is **Ready** but requests still have no impressions, use a registered test device and Ad Inspector to distinguish no request from no fill. Do not click live ads during testing.
+- [x] Confirm the iOS app approval status reached **Ready / Ad serving enabled** on 6 December. The AdMob app overview reports 19 impressions in the last seven days.
+- [ ] Test ad delivery on the previously affected device without an active Remove Ads entitlement. If it still shows no ads, use a registered test device and Ad Inspector to distinguish no request from no fill. Do not click live ads during testing.
