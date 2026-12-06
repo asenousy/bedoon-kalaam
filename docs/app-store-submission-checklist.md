@@ -33,3 +33,10 @@ If Apple later asks about the privacy label, explain the app-specific non-person
 - [x] Recheck AdMob on 5 December. App verification succeeded, and AdMob started its readiness review.
 - [x] Confirm the iOS app approval status reached **Ready / Ad serving enabled** on 6 December. The AdMob app overview reports 19 impressions in the last seven days.
 - [ ] Test ad delivery on the previously affected device without an active Remove Ads entitlement. If it still shows no ads, use a registered test device and Ad Inspector to distinguish no request from no fill. Do not click live ads during testing.
+
+## Installed-app search update
+
+- [x] Version `1.0.2+14` localizes the installed iOS name to **Bedoon Kalaam** on English-language devices and **بدون كلام** on Arabic-language devices. The signed archive contains both `InfoPlist.strings` resources; the iOS simulator build succeeded.
+- [x] Build `14` was uploaded on 6 December 2026. App Store Connect shows it under TestFlight version `1.0.2`, status **Ready to Submit**, assigned to the **Bedoon Kalam Testing** group.
+- [ ] On an English-language iPhone, install TestFlight build `14` and confirm that searching for the exact text `Bedoon Kalaam` finds the installed app.
+- [ ] After the on-device search check, create App Store version `1.0.2`, attach build `14`, and submit the update for review.
