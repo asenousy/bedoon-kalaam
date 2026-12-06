@@ -37,6 +37,6 @@ If Apple later asks about the privacy label, explain the app-specific non-person
 ## Installed-app search update
 
 - [x] Version `1.0.2+14` localizes the installed iOS name to **Bedoon Kalaam** on English-language devices and **بدون كلام** on Arabic-language devices. The signed archive contains both `InfoPlist.strings` resources; the iOS simulator build succeeded.
-- [x] Build `14` was uploaded on 6 December 2026. App Store Connect shows it under TestFlight version `1.0.2`, status **Ready to Submit**, assigned to the **Bedoon Kalam Testing** group.
-- [ ] On an English-language iPhone, install TestFlight build `14` and confirm that searching for the exact text `Bedoon Kalaam` finds the installed app.
-- [ ] After the on-device search check, create App Store version `1.0.2`, attach build `14`, and submit the update for review.
+- [x] Build `14` was uploaded on 6 December 2026 and assigned to the **Bedoon Kalam Testing** TestFlight group.
+- [x] On a physical English-language iPhone, TestFlight build `14` was installed and searching for the exact text `Bedoon Kalaam` found the installed app.
+- [x] App Store version `1.0.2` was created with build `14`, updated release notes and App Review Information, and submitted to Apple on 6 December 2026 at 4:35 PM Dubai time. App Store Connect shows **Waiting for Review** (submission `09808112-4413-4441-bf83-3bfde167ba69`). The version is set to release automatically to all users after approval.
