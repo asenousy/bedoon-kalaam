@@ -121,19 +121,10 @@ class _AdaptiveBannerAdState extends State<AdaptiveBannerAd> {
     final bannerAd = _bannerAd;
     if (bannerAd == null) return const SizedBox.shrink();
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Text(
-          'إعلان',
-          style: TextStyle(fontSize: 11, color: Color(0xFF666666)),
-        ),
-        SizedBox(
-          width: bannerAd.size.width.toDouble(),
-          height: bannerAd.size.height.toDouble(),
-          child: AdWidget(ad: bannerAd),
-        ),
-      ],
+    return SizedBox(
+      width: bannerAd.size.width.toDouble(),
+      height: bannerAd.size.height.toDouble(),
+      child: AdWidget(ad: bannerAd),
     );
   }
 }
