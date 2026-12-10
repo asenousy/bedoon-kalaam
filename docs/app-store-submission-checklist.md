@@ -40,3 +40,9 @@ If Apple later asks about the privacy label, explain the app-specific non-person
 - [x] Build `14` was uploaded on 6 December 2026 and assigned to the **Bedoon Kalam Testing** TestFlight group.
 - [x] On a physical English-language iPhone, TestFlight build `14` was installed and searching for the exact text `Bedoon Kalaam` found the installed app.
 - [x] App Store version `1.0.2` was created with build `14`, updated release notes and App Review Information, and submitted to Apple on 6 December 2026 at 4:35 PM Dubai time. App Store Connect shows **Waiting for Review** (submission `09808112-4413-4441-bf83-3bfde167ba69`). The version is set to release automatically to all users after approval.
+
+## Compact banner update
+
+- [x] Version `1.0.3+15` removes the extra app-rendered `إعلان` caption above the standard AdMob banner to save vertical space. The banner size and ad behavior are unchanged. The interstitial still becomes eligible after three timed rounds reach zero and is shown when the next title is requested, if an ad is loaded; the Account Holder confirmed it works in the current public app.
+- [x] Signed build `15` was uploaded and processed by App Store Connect as **Ready to Submit**. Version `1.0.3` has build `15`, updated Arabic release notes, and updated App Review notes.
+- [x] Version `1.0.3` was submitted on 10 December 2026 at 11:24 PM Dubai time. App Store Connect shows **Waiting for Review** (submission `a8ce4733-fe8a-405c-b4b9-c90ee54fb7e8`). The update is set to release automatically to all users after approval.
