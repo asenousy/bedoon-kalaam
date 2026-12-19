@@ -6,13 +6,13 @@ permalink: /bedoon-kalaam/privacy-policy/
 
 # سياسة الخصوصية لتطبيق «بدون كلام»
 
-آخر تحديث: 28 نوفمبر 2026
+آخر تحديث: 19 ديسمبر 2026
 
 توضح هذه السياسة كيفية التعامل مع المعلومات عند استخدام تطبيق «بدون كلام» على iOS أو Android. للتواصل بشأن الخصوصية أو طلب حذف رسالة سبق أن أرسلتها لنا، راسلنا على [hanounasoft+bedoon-kalaam@hotmail.com](mailto:hanounasoft+bedoon-kalaam@hotmail.com).
 
 ## اللعب والبيانات المحفوظة على الجهاز
 
-لا يتطلب التطبيق إنشاء حساب أو إدخال العمر أو تاريخ الميلاد. تبدأ اللعبة مباشرةً بكتالوج واحد من العناوين المختارة للعب مع العائلة والأطفال. لا يوجد وضع للبالغين أو كتالوج إضافي. يحذف التطبيق عند فتحه إشارة «دون 18 عامًا» المحلية التي ربما حفظها إصدار أقدم. عناوين الأفلام والمسلسلات مضمنة في التطبيق، وتعمل لعبة التخمين والمؤقت على الجهاز. لا نرسل اختيارات العناوين أو نشاط جولات اللعب إلى خادم خاص بنا. يحفظ التطبيق على جهازك حالة ميزة إزالة الإعلانات كي تبقى متاحة عند عدم الاتصال بالإنترنت. قد تتضمن نسخ الجهاز الاحتياطية أو عمليات نقل البيانات هذه الحالة وفق إعدادات نظام التشغيل. يزيل حذف التطبيق نسخته المحلية على الجهاز، لكن قد تبقى نسخة في النسخ الاحتياطية إلى أن تُحذف أو تنتهي صلاحيتها وفق إعدادات النظام. يمكنك استخدام خيار «استعادة المشتريات» لاسترجاع الميزة من حساب المتجر.
+لا يتطلب التطبيق إنشاء حساب أو إدخال العمر أو تاريخ الميلاد. تبدأ اللعبة مباشرةً بكتالوج واحد من العناوين المختارة للعب مع العائلة. لا يوجد وضع للبالغين أو كتالوج إضافي. يحذف التطبيق عند فتحه إشارة «دون 18 عامًا» المحلية التي ربما حفظها إصدار أقدم. عناوين الأفلام والمسلسلات مضمنة في التطبيق، وتعمل لعبة التخمين والمؤقت على الجهاز. لا نرسل اختيارات العناوين أو نشاط جولات اللعب إلى خادم خاص بنا. يحفظ التطبيق على جهازك حالة ميزة إزالة الإعلانات كي تبقى متاحة عند عدم الاتصال بالإنترنت. قد تتضمن نسخ الجهاز الاحتياطية أو عمليات نقل البيانات هذه الحالة وفق إعدادات نظام التشغيل. يزيل حذف التطبيق نسخته المحلية على الجهاز، لكن قد تبقى نسخة في النسخ الاحتياطية إلى أن تُحذف أو تنتهي صلاحيتها وفق إعدادات النظام. يمكنك استخدام خيار «استعادة المشتريات» لاسترجاع الميزة من حساب المتجر.
 
 ## الإعلانات والخصوصية
 
@@ -46,13 +46,13 @@ permalink: /bedoon-kalaam/privacy-policy/
 
 # Privacy Policy for Bedoon Kalaam
 
-Last updated: 28 November 2026
+Last updated: 19 December 2026
 
 This policy explains how information is handled when you use Bedoon Kalaam on iOS or Android. For privacy questions or to request deletion of a message you sent us, email [hanounasoft+bedoon-kalaam@hotmail.com](mailto:hanounasoft+bedoon-kalaam@hotmail.com).
 
 ## Gameplay and on-device data
 
-The app does not require an account, age, or birth date. It opens directly with one catalog of titles selected for family play, including children. There is no adult mode or additional catalog. On launch, the app removes the local under-18 flag that an older version may have saved. Movie and TV titles are bundled with the app, and gameplay and the timer run on your device. We do not send title selections or round activity to a server operated by us. The app stores your Remove Ads status on your device so the feature remains available offline. Device backups or transfers may include this status, depending on your operating-system settings. Uninstalling the app removes its on-device copy, but a backup may retain another copy until you delete that backup or it expires under your system settings. You can use Restore Purchases to recover the feature through your store account.
+The app does not require an account, age, or birth date. It opens directly with one catalog of titles selected for family play. There is no adult mode or additional catalog. On launch, the app removes the local under-18 flag that an older version may have saved. Movie and TV titles are bundled with the app, and gameplay and the timer run on your device. We do not send title selections or round activity to a server operated by us. The app stores your Remove Ads status on your device so the feature remains available offline. Device backups or transfers may include this status, depending on your operating-system settings. Uninstalling the app removes its on-device copy, but a backup may retain another copy until you delete that backup or it expires under your system settings. You can use Restore Purchases to recover the feature through your store account.
 
 ## Ads and privacy choices
 

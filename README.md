@@ -40,7 +40,7 @@ Complete every item in this section before uploading a production build.
   `ios/Runner.xcodeproj/project.pbxproj`. It is currently
   `com.asenousy.bedoonkalaam`.
 - Confirm the Android application ID in `android/app/build.gradle.kts`. It is
-  currently `com.asenousy.bedoonkalaam`.
+  currently `com.asenousy.bedoonkalaam.game`.
 - Create matching apps in App Store Connect and Google Play Console.
 - Configure Apple signing, the distribution certificate, and provisioning
   profile in Xcode.
@@ -190,9 +190,9 @@ https://developer.android.com/google/play/billing/lifecycle/one-time
   non-personalized, and limited to G-rated ad content. Keep the AdMob account's
   mediation and blocking controls consistent with those ad restrictions.
 - Review every bundled title for family play before declaring target age groups
-  in Play Console. The intended audience now includes children; complete the
-  Play Families requirements and age questionnaire before selecting younger
-  age groups or claiming an all-ages store rating.
+  in Play Console. The Play target audience is ages 13 and up. Keep the
+  listing and privacy policy aligned with that declaration; complete the
+  Play Families requirements before selecting younger age groups.
 - Confirm all required iOS `SKAdNetworkItems` remain current for the installed
   Google Mobile Ads SDK.
 
