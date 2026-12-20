@@ -2,6 +2,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:bedoon_kalaam/main.dart';
@@ -135,6 +136,43 @@ void main() {
     expect(find.text('تطبيق بدون إعلانات'), findsOneWidget);
     expect(find.text('استعادة شراء سابق'), findsOneWidget);
     expect(find.text('رمز العرض التوضيحي'), findsNothing);
+  });
+
+  testWidgets('Remove Ads displays the store price in its original order', (
+    tester,
+  ) async {
+    for (final (price, currencyStart, currencyEnd, amountStart, amountEnd) in [
+      ('AED 7.99', 0, 3, 4, 8),
+      (r'$1.99', 0, 1, 1, 5),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Center(child: RemoveAdsButtonLabel(price: price)),
+            ),
+          ),
+        ),
+      );
+
+      final priceText = find.text(price);
+      final label = find.text('إزالة الإعلانات —');
+      expect(priceText, findsOneWidget);
+      expect(
+        tester.getTopLeft(priceText).dx,
+        lessThan(tester.getTopLeft(label).dx),
+      );
+
+      final paragraph = tester.renderObject<RenderParagraph>(priceText);
+      final currency = paragraph.getBoxesForSelection(
+        TextSelection(baseOffset: currencyStart, extentOffset: currencyEnd),
+      );
+      final amount = paragraph.getBoxesForSelection(
+        TextSelection(baseOffset: amountStart, extentOffset: amountEnd),
+      );
+      expect(currency.single.left, lessThan(amount.single.left));
+    }
   });
 
   testWidgets('review code previews ad-free mode without claiming a purchase', (

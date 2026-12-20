@@ -1349,15 +1349,7 @@ class _AdRemovalSection extends StatelessWidget {
                           color: Colors.white,
                         ),
                       )
-                    : Text(
-                        product == null
-                            ? 'إزالة الإعلانات'
-                            : 'إزالة الإعلانات — ${product.price}',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                    : RemoveAdsButtonLabel(price: product?.price),
               ),
             ),
             TextButton(
@@ -1384,6 +1376,32 @@ class _AdRemovalSection extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Keeps the store's price in its own left-to-right run inside the Arabic UI.
+class RemoveAdsButtonLabel extends StatelessWidget {
+  const RemoveAdsButtonLabel({super.key, required this.price});
+
+  final String? price;
+
+  static const _style = TextStyle(fontSize: 14, fontWeight: FontWeight.bold);
+
+  @override
+  Widget build(BuildContext context) {
+    if (price == null) {
+      return const Text('إزالة الإعلانات', style: _style);
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      textDirection: TextDirection.rtl,
+      children: [
+        const Text('إزالة الإعلانات —', style: _style),
+        const SizedBox(width: 4),
+        Text(price!, textDirection: TextDirection.ltr, style: _style),
+      ],
     );
   }
 }
