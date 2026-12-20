@@ -97,13 +97,66 @@ void main() {
     expect(find.text('2:00'), findsOneWidget);
   });
 
-  testWidgets('An active round pauses in the background and resumes', (
+  testWidgets(
+    'An active round keeps the screen awake only while foregrounded',
+    (tester) async {
+      final screenAwakeChanges = <bool>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomeScreen(
+            initialItems: const [Item('علاء الدين', ItemCategory.movies)],
+            screenAwakeToggle: (enabled) async {
+              screenAwakeChanges.add(enabled);
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.byKey(const ValueKey('ready-button')));
+      await tester.pump();
+      expect(screenAwakeChanges, isEmpty);
+
+      await tester.tap(find.byKey(const ValueKey('ready-button')));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('1:59'), findsOneWidget);
+      expect(screenAwakeChanges, [true]);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump(const Duration(seconds: 10));
+      expect(find.text('1:59'), findsOneWidget);
+      expect(screenAwakeChanges, [true, false]);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('1:58'), findsOneWidget);
+      expect(screenAwakeChanges, [true, false, true]);
+
+      await tester.tap(find.byKey(const ValueKey('skip-button')));
+      await tester.pump();
+      expect(screenAwakeChanges, [true, false, true, false]);
+
+      await tester.tap(find.byKey(const ValueKey('ready-button')));
+      await tester.pump();
+      expect(screenAwakeChanges, [true, false, true, false, true]);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      expect(screenAwakeChanges, [true, false, true, false, true, false]);
+    },
+  );
+
+  testWidgets('The screen can sleep again when a round finishes', (
     tester,
   ) async {
+    final screenAwakeChanges = <bool>[];
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         home: HomeScreen(
-          initialItems: [Item('علاء الدين', ItemCategory.movies)],
+          initialItems: const [Item('علاء الدين', ItemCategory.movies)],
+          screenAwakeToggle: (enabled) async {
+            screenAwakeChanges.add(enabled);
+          },
         ),
       ),
     );
@@ -112,16 +165,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('ready-button')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('ready-button')));
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.text('1:59'), findsOneWidget);
+    await tester.pump();
+    expect(screenAwakeChanges, [true]);
 
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    await tester.pump(const Duration(seconds: 10));
-    expect(find.text('1:59'), findsOneWidget);
-
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.text('1:58'), findsOneWidget);
+    await tester.pump(const Duration(minutes: 2));
+    await tester.pump();
+    expect(screenAwakeChanges, [true, false]);
+    expect(find.text('انتهى الوقت!'), findsOneWidget);
   });
 
   testWidgets('Settings offers ad removal and purchase restoration', (

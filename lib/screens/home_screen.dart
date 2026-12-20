@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:vibration/vibration.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../data/item_repository.dart';
 import '../models/category_settings.dart';
@@ -40,8 +41,15 @@ const _screenshotMode = bool.fromEnvironment('SCREENSHOT_MODE');
 class HomeScreen extends StatefulWidget {
   final List<Item>? initialItems;
   final DemoAccessSession? demoAccessSession;
+  @visibleForTesting
+  final Future<void> Function(bool enabled)? screenAwakeToggle;
 
-  const HomeScreen({super.key, this.initialItems, this.demoAccessSession});
+  const HomeScreen({
+    super.key,
+    this.initialItems,
+    this.demoAccessSession,
+    this.screenAwakeToggle,
+  });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -65,6 +73,8 @@ class _HomeScreenState extends State<HomeScreen>
   InterstitialAd? _interstitialAd;
 
   Timer? _countdownTimer;
+  Future<void> _screenAwakeOperation = Future<void>.value();
+  bool _screenAwake = false;
   late final AnimationController _flashController;
   late final AdRemovalService _adRemovalService;
   late final DemoAccessSession _demoAccessSession;
@@ -156,6 +166,7 @@ class _HomeScreenState extends State<HomeScreen>
         _resumeCountdownOnForeground = true;
         _countdownTimer?.cancel();
         _countdownTimer = null;
+        _syncScreenAwake();
       }
     }
   }
@@ -164,6 +175,8 @@ class _HomeScreenState extends State<HomeScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _countdownTimer?.cancel();
+    _countdownTimer = null;
+    _syncScreenAwake();
     _flashController.dispose();
     _countdownBeepPlayer.dispose();
     _timeUpPlayer.dispose();
@@ -226,15 +239,36 @@ class _HomeScreenState extends State<HomeScreen>
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_timeLeft <= 0) {
         timer.cancel();
+        _countdownTimer = null;
+        _syncScreenAwake();
         return;
       }
       setState(() => _timeLeft--);
       if (_timeLeft == 0) {
         timer.cancel();
         _countdownTimer = null;
+        _syncScreenAwake();
         _onTimeUp();
       } else if (_timeLeft <= 5) {
         unawaited(_playCountdownBeep());
+      }
+    });
+    _syncScreenAwake();
+  }
+
+  void _syncScreenAwake() {
+    final shouldStayAwake = _countdownTimer?.isActive ?? false;
+    if (_screenAwake == shouldStayAwake) return;
+
+    _screenAwake = shouldStayAwake;
+    // Keep native requests in order if a round is skipped or the app backgrounds
+    // immediately after it starts.
+    _screenAwakeOperation = _screenAwakeOperation.then((_) async {
+      try {
+        await (widget.screenAwakeToggle?.call(shouldStayAwake) ??
+            WakelockPlus.toggle(enable: shouldStayAwake));
+      } catch (error) {
+        debugPrint('Unable to update screen awake state: $error');
       }
     });
   }
@@ -290,6 +324,7 @@ class _HomeScreenState extends State<HomeScreen>
     _stopTimeUpFeedback();
     _countdownTimer?.cancel();
     _countdownTimer = null;
+    _syncScreenAwake();
     _resumeCountdownOnForeground = false;
     setState(() => _showTimeUp = false);
 
