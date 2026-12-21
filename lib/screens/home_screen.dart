@@ -15,6 +15,7 @@ import '../models/category_settings.dart';
 import '../models/item.dart';
 import '../services/ad_removal_service.dart';
 import '../services/ad_service.dart';
+import '../services/interstitial_cadence.dart';
 import '../services/legacy_age_flag.dart';
 import '../services/demo_access_session.dart';
 import '../widgets/adaptive_banner_ad.dart';
@@ -32,7 +33,6 @@ bool get _adsSupported =>
 
 const _timerMinMinutes = 1;
 const _timerStepMinutes = 1;
-const _completedRoundsPerInterstitial = 3;
 const _supportEmail = 'hanounasoft+bedoon-kalaam@hotmail.com';
 const _timerSoundCreditUrl =
     'https://www.freesoundslibrary.com/mlg-air-horn-sound-effect/';
@@ -68,7 +68,7 @@ class _HomeScreenState extends State<HomeScreen>
   bool _isShowingInterstitial = false;
   bool _adInitializationStarted = false;
   bool _resumeCountdownOnForeground = false;
-  int _completedRoundsSinceInterstitial = 0;
+  final InterstitialCadence _interstitialCadence = InterstitialCadence();
   CategorySettings _categorySettings = const CategorySettings();
   InterstitialAd? _interstitialAd;
 
@@ -195,6 +195,7 @@ class _HomeScreenState extends State<HomeScreen>
     if (_adRemovalService.isAdFree || _demoAccessSession.isActive) {
       _interstitialAd?.dispose();
       _interstitialAd = null;
+      _interstitialCadence.reset();
     }
 
     setState(() {});
@@ -290,7 +291,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> _onTimeUp() async {
-    _completedRoundsSinceInterstitial++;
+    if (_shouldUseAds) _interstitialCadence.recordCompletedRound();
     setState(() => _showTimeUp = true);
     _flashController.repeat(reverse: true);
 
@@ -359,49 +360,48 @@ class _HomeScreenState extends State<HomeScreen>
   void _handleSuggestionRequest() {
     if (_isShowingInterstitial) return;
 
-    // A Skip during an active round must never interrupt play with an ad.
-    // Time-up is the natural break before the next round starts.
-    if (!_shouldUseAds || !_showTimeUp) {
-      _getRandomItem();
-      _loadInterstitialAd();
-      return;
+    // The first title is free. A title requested after time-up is already
+    // covered by the completed round; every other request is a Skip.
+    if (_shouldUseAds && _item != null && !_showTimeUp) {
+      _interstitialCadence.recordSkip();
     }
 
     final interstitialAd = _interstitialAd;
     final shouldShowInterstitial =
-        _completedRoundsSinceInterstitial >= _completedRoundsPerInterstitial &&
-        interstitialAd != null;
+        _shouldUseAds && _interstitialCadence.isDue && interstitialAd != null;
+
+    // End the current round before showing an ad, including when a Skip
+    // reaches the threshold during an active countdown.
+    _getRandomItem();
 
     if (!shouldShowInterstitial) {
-      _getRandomItem();
       _loadInterstitialAd();
       return;
     }
 
-    _completedRoundsSinceInterstitial = 0;
     _interstitialAd = null;
-    _stopTimeUpFeedback();
     setState(() => _isShowingInterstitial = true);
 
     var hasFinished = false;
-    void finish(InterstitialAd ad) {
+    void finish(InterstitialAd ad, {required bool wasShown}) {
       if (hasFinished) return;
       hasFinished = true;
+      if (wasShown) _interstitialCadence.reset();
       ad.dispose();
       if (!mounted) return;
 
       setState(() => _isShowingInterstitial = false);
-      _getRandomItem();
       _loadInterstitialAd();
     }
 
     interstitialAd.fullScreenContentCallback = FullScreenContentCallback(
-      onAdDismissedFullScreenContent: finish,
-      onAdFailedToShowFullScreenContent: (ad, error) => finish(ad),
+      onAdDismissedFullScreenContent: (ad) => finish(ad, wasShown: true),
+      onAdFailedToShowFullScreenContent: (ad, error) =>
+          finish(ad, wasShown: false),
     );
 
     interstitialAd.show().onError((error, stackTrace) {
-      finish(interstitialAd);
+      finish(interstitialAd, wasShown: false);
     });
   }
 
