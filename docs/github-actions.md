@@ -8,7 +8,7 @@ days. These builds have no store credentials and are not store releases.
 The two deployment workflows are **manual only** and run only from `main`:
 
 - `Deploy to Play internal testing` builds with the existing Play upload key and
-  uploads only to the `qa` (internal testing) track.
+  uploads only to the `internal` testing track.
 - `Upload to TestFlight` signs an IPA and uploads it to App Store Connect for
   TestFlight processing. It does not submit an App Store version for review.
   A TestFlight group with automatic distribution enabled may make a processed
