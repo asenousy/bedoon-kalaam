@@ -1,0 +1,58 @@
+name: Store production release
+
+on:
+  workflow_dispatch:
+    inputs:
+      store:
+        description: Store
+        required: true
+        type: choice
+        options: [ios, android]
+      version:
+        description: App version (for example 1.0.7)
+        required: true
+        type: string
+      build:
+        description: Existing TestFlight build or Play internal version code
+        required: true
+        type: string
+      confirmation:
+        description: Leave blank to check. To submit, type RELEASE followed by store, version and build separated by spaces.
+        type: string
+      notes:
+        description: What's New for missing iOS notes or Play default locale (optional for checks)
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-${{ inputs.store }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.store == 'ios' && 'testflight' || 'play-internal' }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Prepare release client
+        run: |
+          python3 -m venv "$RUNNER_TEMP/client"
+          "$RUNNER_TEMP/client/bin/pip" install 'PyJWT[crypto]==2.10.1' 'google-auth==2.40.3' 'requests==2.32.5'
+          python3 -m unittest discover -s .github/release
+      - name: Check build or submit for production
+        env:
+          STORE: ${{ inputs.store }}
+          VERSION: ${{ inputs.version }}
+          BUILD: ${{ inputs.build }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+          NOTES: ${{ inputs.notes }}
+          ASC_API_KEY_ID: ${{ inputs.store == 'ios' && secrets.ASC_API_KEY_ID || '' }}
+          ASC_API_ISSUER_ID: ${{ inputs.store == 'ios' && secrets.ASC_API_ISSUER_ID || '' }}
+          ASC_API_KEY_P8_BASE64: ${{ inputs.store == 'ios' && secrets.ASC_API_KEY_P8_BASE64 || '' }}
+          PLAY_KEY: ${{ inputs.store == 'android' && secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON || '' }}
+        run: '"$RUNNER_TEMP/client/bin/python" .github/release/production.py'
