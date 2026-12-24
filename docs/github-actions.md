@@ -61,6 +61,8 @@ enter a fresh positive `build_number` higher than the highest number already
 uploaded for that platform. Reusing an uploaded number will fail.
 The workflow uses the version name in `pubspec.yaml` and overrides only the
 build number. Review the resulting release in Play Console or TestFlight.
+If Apple has already approved that version, increase the version name in
+`pubspec.yaml` before uploading another TestFlight build.
 
 Neither workflow can select a production Play track or submit an App Store
 version. Production publishing remains a separate manual store action.
