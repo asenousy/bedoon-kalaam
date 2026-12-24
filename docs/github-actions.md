@@ -44,13 +44,15 @@ directly into the clipboard with `base64 -i /path/to/file | pbcopy`; paste it
 into the matching GitHub secret. Do this only for files you trust. Do not paste
 secrets into issues, chat, logs, or pull requests.
 
-Create the Google Play service account in a Google Cloud project linked to Play
-Console, enable the Android Publisher API, and grant it the app-specific
-`Release apps to testing tracks` permission. Do not grant production release
-permission. Create a team App Store Connect API key with the App Manager role
-for build uploads. Team keys can access all apps on that Apple team, so keep
-the key in the `testflight` environment and restrict access to that
-environment. The iOS certificate and profile must match the app and team.
+Create the Google Play service account in a Google Cloud project, enable the
+Google Play Android Developer API, and invite the service account in the Play
+Console account that owns this app. Grant it `View app information (read-only)`
+and `Release apps to testing tracks` for Bedoon Kalaam only. Do not grant
+account-wide or production release permissions. Create a team App Store Connect
+API key with the Developer role for build uploads. Team keys can access all apps
+on that Apple team, so keep the key in the `testflight` environment and
+restrict access to that environment. The iOS certificate and profile must
+match the app and team.
 
 ## Running a deployment
 
