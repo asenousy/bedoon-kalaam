@@ -18,6 +18,9 @@ flutter analyze lib test
 flutter test
 ```
 
+GitHub Actions test builds and manual test-store uploads are described in
+[docs/github-actions.md](docs/github-actions.md).
+
 ## Maintain the movie and TV catalog
 
 The app bundles the project owner's Arabic movie and series title lists in

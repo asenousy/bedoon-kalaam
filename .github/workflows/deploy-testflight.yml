@@ -1,0 +1,111 @@
+name: Upload to TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: 'New iOS build number (higher than earlier uploads for this version)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight-deploy
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    if: github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    environment: testflight
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: subosito/flutter-action@fd55f4c5af5b953cc57a2be44cb082c8f6635e8e # v2.21.0
+        with:
+          channel: stable
+          flutter-version: '3.44.9'
+          cache: true
+      - name: Validate build number
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]*$ ]] || { echo 'Build number must be a positive integer.' >&2; exit 1; }
+      - run: flutter pub get
+      - run: flutter test --no-pub
+      - name: Install signing certificate and profile
+        env:
+          IOS_DISTRIBUTION_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_P12_BASE64 }}
+          IOS_DISTRIBUTION_P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
+          IOS_APP_STORE_PROFILE_BASE64: ${{ secrets.IOS_APP_STORE_PROFILE_BASE64 }}
+        run: |
+          set -euo pipefail
+          : "${IOS_DISTRIBUTION_P12_BASE64:?Missing iOS distribution certificate}"
+          : "${IOS_DISTRIBUTION_P12_PASSWORD:?Missing iOS certificate password}"
+          : "${IOS_APP_STORE_PROFILE_BASE64:?Missing App Store provisioning profile}"
+          umask 077
+          certificate_path="$RUNNER_TEMP/distribution.p12"
+          profile_path="$RUNNER_TEMP/app-store.mobileprovision"
+          keychain_path="$RUNNER_TEMP/app-signing.keychain-db"
+          printf '%s' "$IOS_DISTRIBUTION_P12_BASE64" | base64 --decode -o "$certificate_path"
+          printf '%s' "$IOS_APP_STORE_PROFILE_BASE64" | base64 --decode -o "$profile_path"
+          keychain_password="$(openssl rand -hex 24)"
+          security create-keychain -p "$keychain_password" "$keychain_path"
+          security set-keychain-settings -lut 21600 "$keychain_path"
+          security unlock-keychain -p "$keychain_password" "$keychain_path"
+          security import "$certificate_path" -P "$IOS_DISTRIBUTION_P12_PASSWORD" -A -t cert -f pkcs12 -k "$keychain_path"
+          security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$keychain_path"
+          security list-keychains -d user -s "$keychain_path"
+          security default-keychain -d user -s "$keychain_path"
+          security cms -D -i "$profile_path" > "$RUNNER_TEMP/profile.plist"
+          profile_team="$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$RUNNER_TEMP/profile.plist")"
+          profile_app_id="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$RUNNER_TEMP/profile.plist")"
+          [[ "$profile_team" == 'QKF759H3TS' && "$profile_app_id" == 'QKF759H3TS.com.asenousy.bedoonkalaam' ]] || {
+            echo 'The provisioning profile is for another team or app.' >&2
+            exit 1
+          }
+          profile_uuid="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$RUNNER_TEMP/profile.plist")"
+          profile_name="$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/profile.plist")"
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$profile_path" "$HOME/Library/MobileDevice/Provisioning Profiles/$profile_uuid.mobileprovision"
+          PROFILE_NAME="$profile_name" python3 - <<'PY'
+          import os
+          import plistlib
+          from pathlib import Path
+
+          options = {
+              'destination': 'export',
+              'manageAppVersionAndBuildNumber': False,
+              'method': 'app-store-connect',
+              'provisioningProfiles': {
+                  'com.asenousy.bedoonkalaam': os.environ['PROFILE_NAME'],
+              },
+              'signingCertificate': 'Apple Distribution',
+              'signingStyle': 'manual',
+              'teamID': 'QKF759H3TS',
+              'uploadSymbols': True,
+          }
+          path = Path(os.environ['RUNNER_TEMP']) / 'ExportOptions.plist'
+          path.write_bytes(plistlib.dumps(options))
+          PY
+      - name: Build signed IPA
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: flutter build ipa --release --no-pub --build-number="$BUILD_NUMBER" --export-options-plist="$RUNNER_TEMP/ExportOptions.plist"
+      - name: Upload build to TestFlight processing
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_API_KEY_P8_BASE64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
+        run: |
+          set -euo pipefail
+          : "${ASC_API_KEY_ID:?Missing App Store Connect key ID}"
+          : "${ASC_API_ISSUER_ID:?Missing App Store Connect issuer ID}"
+          : "${ASC_API_KEY_P8_BASE64:?Missing App Store Connect API key}"
+          umask 077
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          printf '%s' "$ASC_API_KEY_P8_BASE64" | base64 --decode -o "$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_API_KEY_ID.p8"
+          ipa_files=(build/ios/ipa/*.ipa)
+          [[ ${#ipa_files[@]} -eq 1 && -f "${ipa_files[0]}" ]] || { echo 'Expected one IPA.' >&2; exit 1; }
+          xcrun altool --upload-app --type ios -f "${ipa_files[0]}" --apiKey "$ASC_API_KEY_ID" --apiIssuer "$ASC_API_ISSUER_ID"

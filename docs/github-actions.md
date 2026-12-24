@@ -1,0 +1,64 @@
+# GitHub Actions builds and test deployments
+
+`Test builds` runs on pushes and pull requests. It checks the Flutter project,
+builds an Android debug AAB on Ubuntu, and builds an unsigned iOS simulator app
+on GitHub's standard `xcode-27` runner. The artifacts are retained for seven
+days. These builds have no store credentials and are not store releases.
+
+The two deployment workflows are **manual only** and run only from `main`:
+
+- `Deploy to Play internal testing` builds with the existing Play upload key and
+  uploads only to the `qa` (internal testing) track.
+- `Upload to TestFlight` signs an IPA and uploads it to App Store Connect for
+  TestFlight processing. It does not submit an App Store version for review.
+  A TestFlight group with automatic distribution enabled may make a processed
+  build available to its testers automatically.
+
+## GitHub environment setup
+
+In the repository's **Settings → Environments**, create `play-internal` and
+`testflight`. Restrict both to the `main` branch. Set a required reviewer for
+each environment if you want a second approval before its secrets are released.
+Keep the repository's `main` branch protected against unreviewed workflow edits.
+
+Add the following **environment secrets**, not files in the repository:
+
+| Environment | Secret | Value |
+| --- | --- | --- |
+| `play-internal` | `ANDROID_UPLOAD_KEYSTORE_BASE64` | Base64 of the existing Play upload `.jks` |
+| `play-internal` | `ANDROID_UPLOAD_STORE_PASSWORD` | Keystore password |
+| `play-internal` | `ANDROID_UPLOAD_KEY_PASSWORD` | Key password |
+| `play-internal` | `ANDROID_UPLOAD_KEY_ALIAS` | Key alias |
+| `play-internal` | `REVIEW_ACCESS_CODE` | Existing reviewer code used for release builds |
+| `play-internal` | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Service account JSON, scoped in Play Console to this app and testing-track releases only |
+| `testflight` | `IOS_DISTRIBUTION_P12_BASE64` | Base64 of an Apple Distribution `.p12` with its private key |
+| `testflight` | `IOS_DISTRIBUTION_P12_PASSWORD` | Password set when exporting the `.p12` |
+| `testflight` | `IOS_APP_STORE_PROFILE_BASE64` | Base64 of the App Store provisioning profile for `com.asenousy.bedoonkalaam` and team `QKF759H3TS` |
+| `testflight` | `ASC_API_KEY_ID` | App Store Connect API key ID |
+| `testflight` | `ASC_API_ISSUER_ID` | App Store Connect API issuer ID |
+| `testflight` | `ASC_API_KEY_P8_BASE64` | Base64 of the API key `.p8` |
+
+Base64 is an encoding for GitHub secret entry, **not encryption**. GitHub stores
+the values as encrypted Actions secrets. On macOS, copy a file's encoded value
+directly into the clipboard with `base64 -i /path/to/file | pbcopy`; paste it
+into the matching GitHub secret. Do this only for files you trust. Do not paste
+secrets into issues, chat, logs, or pull requests.
+
+Create the Google Play service account in a Google Cloud project linked to Play
+Console, enable the Android Publisher API, and grant it the app-specific
+`Release apps to testing tracks` permission. Do not grant production release
+permission. Create a team App Store Connect API key with the App Manager role
+for build uploads. Team keys can access all apps on that Apple team, so keep
+the key in the `testflight` environment and restrict access to that
+environment. The iOS certificate and profile must match the app and team.
+
+## Running a deployment
+
+Run a deployment workflow from GitHub's **Actions** tab, select `main`, and
+enter a fresh positive `build_number`. Build `19` is already in the stores, so
+the next upload needs a higher number. Reusing an uploaded number will fail.
+The workflow uses the version name in `pubspec.yaml` and overrides only the
+build number. Review the resulting release in Play Console or TestFlight.
+
+Neither workflow can select a production Play track or submit an App Store
+version. Production publishing remains a separate manual store action.

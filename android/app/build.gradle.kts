@@ -43,10 +43,16 @@ android {
 
     signingConfigs {
         create("release") {
-            keyAlias = keystoreProperties.getProperty("keyAlias")
-            keyPassword = keystoreProperties.getProperty("keyPassword")
-            storeFile = keystoreProperties.getProperty("storeFile")?.let(::file)
-            storePassword = keystoreProperties.getProperty("storePassword")
+            // CI reads these from its protected environment. Local releases
+            // continue to use the ignored android/key.properties file.
+            keyAlias = providers.environmentVariable("ANDROID_UPLOAD_KEY_ALIAS").orNull
+                ?: keystoreProperties.getProperty("keyAlias")
+            keyPassword = providers.environmentVariable("ANDROID_UPLOAD_KEY_PASSWORD").orNull
+                ?: keystoreProperties.getProperty("keyPassword")
+            storeFile = (providers.environmentVariable("ANDROID_UPLOAD_STORE_FILE").orNull
+                ?: keystoreProperties.getProperty("storeFile"))?.let(::file)
+            storePassword = providers.environmentVariable("ANDROID_UPLOAD_STORE_PASSWORD").orNull
+                ?: keystoreProperties.getProperty("storePassword")
         }
     }
 

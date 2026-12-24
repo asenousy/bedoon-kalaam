@@ -96,6 +96,8 @@ app.*.symbols
 .env
 .env.local
 .env.*
+gha-creds-*.json
+/.secrets/
 
 # Native
 *.jks
