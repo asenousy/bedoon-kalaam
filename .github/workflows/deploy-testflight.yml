@@ -34,7 +34,7 @@ jobs:
           [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]*$ ]] || { echo 'Build number must be a positive integer.' >&2; exit 1; }
       - run: flutter pub get
       - run: flutter test --no-pub
-      - name: Install signing certificate and profile
+      - name: Install and configure iOS signing
         env:
           IOS_DISTRIBUTION_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_P12_BASE64 }}
           IOS_DISTRIBUTION_P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
@@ -72,6 +72,7 @@ jobs:
           PROFILE_NAME="$profile_name" python3 - <<'PY'
           import os
           import plistlib
+          import subprocess
           from pathlib import Path
 
           options = {
@@ -88,6 +89,37 @@ jobs:
           }
           path = Path(os.environ['RUNNER_TEMP']) / 'ExportOptions.plist'
           path.write_bytes(plistlib.dumps(options))
+
+          # The archive is signed before Xcode applies ExportOptions.plist. Set
+          # only Runner's Release target to manual signing on this CI checkout.
+          project_path = Path('ios/Runner.xcodeproj/project.pbxproj')
+          project = plistlib.loads(subprocess.check_output([
+              'plutil', '-convert', 'xml1', '-o', '-', str(project_path),
+          ]))
+          objects = project['objects']
+          targets = [
+              target for target in objects.values()
+              if target.get('isa') == 'PBXNativeTarget' and target.get('name') == 'Runner'
+          ]
+          if len(targets) != 1:
+              raise SystemExit('Expected exactly one Runner target')
+          configurations = [
+              objects[configuration_id]
+              for configuration_id in objects[targets[0]['buildConfigurationList']]['buildConfigurations']
+          ]
+          releases = [config for config in configurations if config['name'] == 'Release']
+          if len(releases) != 1:
+              raise SystemExit('Expected exactly one Runner Release configuration')
+          settings = releases[0]['buildSettings']
+          if settings.get('PRODUCT_BUNDLE_IDENTIFIER') != 'com.asenousy.bedoonkalaam':
+              raise SystemExit('Runner bundle ID does not match the provisioning profile')
+          settings.update({
+              'CODE_SIGN_STYLE': 'Manual',
+              'CODE_SIGN_IDENTITY': 'Apple Distribution',
+              'DEVELOPMENT_TEAM': 'QKF759H3TS',
+              'PROVISIONING_PROFILE_SPECIFIER': os.environ['PROFILE_NAME'],
+          })
+          project_path.write_bytes(plistlib.dumps(project, sort_keys=False))
           PY
       - name: Build signed IPA
         env:
