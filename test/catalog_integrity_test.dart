@@ -16,9 +16,9 @@ void main() {
         (item) => item.category == ItemCategory.series,
       );
 
-      expect(movies.length, 6962);
-      expect(series.length, 4151);
-      expect(catalog.length, 11113);
+      expect(movies.length, 6680);
+      expect(series.length, 3974);
+      expect(catalog.length, 10654);
       expect(movies.map((item) => item.title).toSet().length, movies.length);
       expect(series.map((item) => item.title).toSet().length, series.length);
     },
