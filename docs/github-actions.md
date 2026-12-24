@@ -57,8 +57,8 @@ match the app and team.
 ## Running a deployment
 
 Run a deployment workflow from GitHub's **Actions** tab, select `main`, and
-enter a fresh positive `build_number`. Build `19` is already in the stores, so
-the next upload needs a higher number. Reusing an uploaded number will fail.
+enter a fresh positive `build_number` higher than the highest number already
+uploaded for that platform. Reusing an uploaded number will fail.
 The workflow uses the version name in `pubspec.yaml` and overrides only the
 build number. Review the resulting release in Play Console or TestFlight.
 
