@@ -29,6 +29,8 @@ def client(store):
     import requests
     if store == "ios":
         import jwt
+        for name in ("ASC_API_KEY_ID", "ASC_API_ISSUER_ID", "ASC_API_KEY_P8_BASE64"):
+            require(os.environ.get(name), f"Missing {name} in app-store-production secrets")
         session = requests.Session()
         now = int(time.time())
         token = jwt.encode(
@@ -41,6 +43,8 @@ def client(store):
     else:
         from google.auth.transport.requests import AuthorizedSession
         from google.oauth2.service_account import Credentials
+        require(os.environ.get("PLAY_KEY"),
+                "Missing GOOGLE_PLAY_SERVICE_ACCOUNT_JSON in play-production secrets")
         key = json.loads(os.environ["PLAY_KEY"])
         require(key["token_uri"] == "https://oauth2.googleapis.com/token", "Unexpected token endpoint")
         session = AuthorizedSession(Credentials.from_service_account_info(
@@ -57,6 +61,16 @@ def client(store):
                     print("Store response:", error.get("detail", error.get("message", ""))[:500])
             except ValueError:
                 pass
+            if response.status_code == 403:
+                if store == "ios":
+                    raise SystemExit(
+                        "Apple denied the production request. The App Store Connect API key "
+                        "needs App Manager (or Admin) access; a Developer upload key cannot submit."
+                    )
+                raise SystemExit(
+                    "Google Play denied the production request. Grant the production service "
+                    "account app-level Release to production permission for Bedoon Kalaam."
+                )
             raise SystemExit("Store rejected request. Check permissions and store state before retrying.")
         return response.json() if response.content else {}
     return call
@@ -150,4 +164,5 @@ if __name__ == "__main__":
         os.environ[k] for k in ("STORE", "VERSION", "BUILD", "CONFIRMATION", "NOTES"))
     submit = validate(store, version, build, confirmation, notes)
     (apple if store == "ios" else play)(client(store), version, build, notes, submit)
-    print("Production submission accepted" if submit else "Check passed. No release submitted.")
+    print("Production submission accepted" if submit else
+          "Read-only checks passed. Production write permission was not verified; no release submitted.")
