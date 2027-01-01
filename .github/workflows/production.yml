@@ -34,7 +34,7 @@ jobs:
   release:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: ${{ inputs.store == 'ios' && 'testflight' || 'play-internal' }}
+    environment: ${{ inputs.store == 'ios' && 'app-store-production' || 'play-production' }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:

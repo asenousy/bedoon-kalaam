@@ -69,18 +69,32 @@ version. See the separate production workflow below.
 
 ## Production submission
 
+Before running **Store production release**, create two separate GitHub
+environments under **Settings → Environments**: `app-store-production` and
+`play-production`. Restrict both to `main`. Add these **environment secrets**:
+
+| Environment | Secrets | Access |
+| --- | --- | --- |
+| `app-store-production` | `ASC_API_KEY_ID`, `ASC_API_ISSUER_ID`, `ASC_API_KEY_P8_BASE64` | A new App Store Connect team API key with the App Manager role. The existing Developer key remains in `testflight` for uploads. Apple does not allow changing a team key's role after creation. |
+| `play-production` | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | JSON key for a separate service account granted **View app information (read-only)** and **Release to production, exclude devices, and use Play App Signing** for Bedoon Kalaam in Play Console. Keep the testing-only service account in `play-internal`. |
+
+Do not copy production credentials into the test environments or commit them.
+Apple team keys can access other apps on that team; store the App Manager key
+only in the restricted production environment. A repository push cannot trigger
+production; the workflow requires a manual dispatch and an exact confirmation
+string. Anyone able to dispatch the workflow on `main` can request a release,
+so protect `main` and review changes to workflows and release scripts before
+merging. Add required environment reviewers if your GitHub plan supports them.
+
 In Actions choose **Store production release** and run it from `main` once per
-store. It uses the existing branch-restricted environments and their store API
-keys. Anyone able to dispatch the workflow on main can request a release.
-Configure required environment reviewers if independent approval is needed.
-The same reviewers would also apply to test uploads. Protect main and review
-changes to workflows and release scripts before merging.
+store.
 
 1. Select `ios` or `android`, enter the version and uploaded build number, and
    leave confirmation blank. Check the result before submitting. Apple checks
    are read-only. Play opens and discards an edit. Avoid overlapping Play edits
    with the same service account, including internal uploads, since starting a
-   new edit can invalidate an earlier one. Checks do not prove write permission.
+   new edit can invalidate an earlier one. Checks do not prove write permission;
+   the old test-only keys passed checks but received HTTP 403 on submission.
 2. For submission, enter release notes (up to 500 characters) and type
    `RELEASE ios 1.0.7 23` or `RELEASE android 1.0.7 23` with the corresponding
    values. A push never triggers production. Release notes are visible in
@@ -97,7 +111,7 @@ changes to workflows and release scripts before merging.
    identifies the binary by code. Notes use the default store language.
    Check Publishing overview for review or managed publishing steps.
 
-The Apple team key needs App Manager access to submit. The Play service account
-needs production release permission for this app. These permissions also affect
-the existing test credentials if shared. A 403 may require the store owner to
-grant the missing permission. Never put private keys in the repository.
+A 403 from either store means its production credential is missing the
+corresponding permission or the store has another access restriction. Review
+the production environment secret and its store-side role; changing the
+GitHub workflow's `contents: read` permission will not grant store access.
