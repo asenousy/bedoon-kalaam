@@ -23,10 +23,9 @@ GitHub Actions test builds and manual test-store uploads are described in
 
 ## Maintain the movie and TV catalog
 
-The app bundles the project owner's Arabic movie and series title lists in
-`assets/data/movies.json` and `assets/data/series.json`. The catalog was
-compiled independently and works offline. Some prompts still need editorial
-review.
+The app bundles an Egypt-focused list of movie and series titles in
+`assets/data/movies.json` and `assets/data/series.json`. The catalog works
+offline. Some prompts still need editorial review.
 
 Edit the JSON arrays directly when adding or removing prompts. Check that each
 entry is a real title in the correct category, is recognizable to players, and
