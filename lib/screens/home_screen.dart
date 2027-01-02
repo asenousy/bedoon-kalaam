@@ -250,7 +250,7 @@ class _HomeScreenState extends State<HomeScreen>
         _countdownTimer = null;
         _syncScreenAwake();
         _onTimeUp();
-      } else if (_timeLeft <= 5) {
+      } else if (_timeLeft <= 10) {
         unawaited(_playCountdownBeep());
       }
     });
